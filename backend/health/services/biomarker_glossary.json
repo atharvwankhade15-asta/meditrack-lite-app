@@ -1,0 +1,428 @@
+{
+  "disclaimers": {
+    "en": "MediTrack Lite provides informational, plain-language summaries only. It is NOT a medical diagnosis, treatment plan, or substitute for professional medical advice. Always consult a qualified doctor before changing medications or acting on lab results.",
+    "hi": "MediTrack Lite केवल सरल भाषा में सामान्य स्वास्थ्य जानकारी देता है। यह चिकित्सकीय निदान, उपचार योजना या डॉक्टर की सलाह का विकल्प नहीं है। दवा बदलने या रिपोर्ट के आधार पर निर्णय लेने से पहले हमेशा योग्य चिकित्सक से परामर्श करें।",
+    "mr": "MediTrack Lite केवळ सोप्या भाषेत सामान्य आरोग्य माहिती देते. हे वैद्यकीय निदान, उपचार योजना किंवा डॉक्टरांच्या सल्ल्याचा पर्याय नाही. औषधे बदलण्यापूर्वी किंवा अहवालावर कोणताही निर्णय घेण्यापूर्वी नेहमी पात्र डॉक्टरांचा सल्ला घ्या."
+  },
+  "biomarkers": [
+    {
+      "code": "fasting_glucose",
+      "name": "Fasting Glucose",
+      "unit": "mg/dL",
+      "ref_low": 70,
+      "ref_high": 99,
+      "ref_display": "70–99 mg/dL",
+      "critical_low": 54,
+      "critical_high": 250,
+      "aliases": [
+        "fasting blood glucose",
+        "fasting glucose",
+        "fasting blood sugar",
+        "glucose\\s*\\(fasting\\)",
+        "fbs",
+        "fbg"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Measures the amount of sugar (glucose) in your blood after fasting overnight, showing how your body manages energy.",
+          "normal": "Your fasting blood sugar is within the standard adult reference range.",
+          "low": "Your reading is below the typical fasting range. Low blood sugar can sometimes cause dizziness, fatigue, or shakiness.",
+          "high": "Your reading is above the standard fasting range. Elevated glucose can happen with diet, stress, or changes in how your body responds to insulin.",
+          "critical": "This value is well outside the typical safe range and needs prompt review by a healthcare professional.",
+          "why_consult": "A doctor can consider your full health history, repeat tests if needed, and confirm whether lifestyle or medical follow-up is appropriate."
+        },
+        "hi": {
+          "what_it_measures": "यह रात भर उपवास के बाद आपके रक्त में शुगर (ग्लूकोज़) की मात्रा को मापता है, जिससे पता चलता है कि आपका शरीर ऊर्जा कैसे संतुलित करता है।",
+          "normal": "आपकी फास्टिंग ब्लड शुगर सामान्य वयस्क सीमा के भीतर है।",
+          "low": "आपका मान सामान्य सीमा से कम है। कम शुगर से कभी-कभी चक्कर आना, थकान या कमजोरी महसूस हो सकती है।",
+          "high": "आपका मान सामान्य सीमा से अधिक है। यह खान-पान, तनाव या इंसुलिन प्रतिक्रिया में बदलाव से जुड़ा हो सकता है।",
+          "critical": "यह मान सामान्य सुरक्षित सीमा से काफी बाहर है और इसे शीघ्र डॉक्टर द्वारा देखा जाना चाहिए।",
+          "why_consult": "डॉक्टर आपके पूरे स्वास्थ्य इतिहास को देखकर और आवश्यक होने पर दोबारा जांच कर सही मार्गदर्शन दे सकते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "रात्रभर उपाशी राहिल्यानंतर रक्तातील साखरेचे (ग्लुकोज) प्रमाण हे तपासते, ज्यामुळे शरीर ऊर्जेचे व्यवस्थापन कसे करते हे समजते.",
+          "normal": "तुमची फास्टिंग ब्लड शुगर सामान्य मर्यादेत आहे.",
+          "low": "तुमची नोंद सामान्य मर्यादेपेक्षा कमी आहे. कमी साखरेमुळे चक्कर येणे, थकवा किंवा अशक्तपणा जाणवू शकतो.",
+          "high": "तुमची नोंद सामान्य मर्यादेपेक्षा जास्त आहे. हे आहार, ताण किंवा इन्सुलिनच्या प्रतिसादातील बदलांमुळे होऊ शकते.",
+          "critical": "हे मूल्य सामान्य सुरक्षित मर्यादेबाहेर आहे आणि त्यासाठी त्वरित डॉक्टरांचे मार्गदर्शन आवश्यक आहे.",
+          "why_consult": "डॉक्टर तुमचा संपूर्ण आरोग्य इतिहास पाहून आणि गरज असल्यास पुढील तपासण्या सुचवून योग्य सल्ला देऊ शकतात."
+        }
+      }
+    },
+    {
+      "code": "hba1c",
+      "name": "HbA1c",
+      "unit": "%",
+      "ref_low": 4.0,
+      "ref_high": 5.6,
+      "ref_display": "4.0–5.6 %",
+      "critical_low": 3.5,
+      "critical_high": 10.0,
+      "aliases": [
+        "glycated hemoglobin",
+        "glycosylated hemoglobin",
+        "hba1c",
+        "hb\\s*a1c",
+        "a1c"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Reflects your average blood sugar level over the past 2 to 3 months rather than a single day's snapshot.",
+          "normal": "Your 3-month average blood sugar falls within the typical reference interval.",
+          "low": "Your reading is slightly below the usual lower reference bound; discuss with your clinician if unexpected.",
+          "high": "Your 3-month average blood sugar is higher than the typical reference range.",
+          "critical": "This reading is markedly elevated and warrants timely review with your physician.",
+          "why_consult": "Only a physician can interpret HbA1c alongside your fasting sugar, age, and red blood cell health to guide next steps."
+        },
+        "hi": {
+          "what_it_measures": "यह एक दिन की बजाय पिछले 2 से 3 महीनों के आपके औसत ब्लड शुगर स्तर को दर्शाता है।",
+          "normal": "आपका पिछले 3 महीनों का औसत ब्लड शुगर सामान्य सीमा के भीतर है।",
+          "low": "आपका मान सामान्य निचली सीमा से थोड़ा कम है; यदि अनपेक्षित हो तो डॉक्टर से चर्चा करें।",
+          "high": "आपका पिछले 3 महीनों का औसत ब्लड शुगर सामान्य सीमा से अधिक है।",
+          "critical": "यह मान काफी बढ़ा हुआ है और समय पर चिकित्सक से समीक्षा कराना आवश्यक है।",
+          "why_consult": "केवल डॉक्टर ही आपकी उम्र, फास्टिंग शुगर और अन्य रिपोर्टों के साथ HbA1c की सही व्याख्या कर सकते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "हे एका दिवसाऐवजी मागील 2 ते 3 महिन्यांच्या सरासरी रक्तातील साखरेची पातळी दर्शवते.",
+          "normal": "तुमची मागील 3 महिन्यांची सरासरी रक्तातील साखर सामान्य मर्यादेत आहे.",
+          "low": "तुमची नोंद सामान्य खालच्या मर्यादेपेक्षा किंचित कमी आहे; गरज असल्यास डॉक्टरांशी बोला.",
+          "high": "तुमची मागील 3 महिन्यांची सरासरी रक्तातील साखर सामान्य मर्यादेपेक्षा जास्त आहे.",
+          "critical": "हे मूल्य लक्षणीयरीत्या वाढलेले आहे आणि तातडीने डॉक्टरांना दाखवणे गरजेचे आहे.",
+          "why_consult": "केवळ डॉक्टरच तुमचे वय, फास्टिंग शुगर आणि इतर तपासण्यांच्या आधारे HbA1c चा अचूक अर्थ सांगू शकतात."
+        }
+      }
+    },
+    {
+      "code": "total_cholesterol",
+      "name": "Total Cholesterol",
+      "unit": "mg/dL",
+      "ref_low": 0,
+      "ref_high": 199,
+      "ref_display": "< 200 mg/dL",
+      "critical_low": null,
+      "critical_high": 300,
+      "aliases": [
+        "total cholesterol",
+        "cholesterol total",
+        "serum cholesterol",
+        "cholesterol\\s*\\(total\\)"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Represents the combined amount of lipid fats (such as HDL and LDL) circulating in your bloodstream.",
+          "normal": "Your total cholesterol is within the generally desirable range.",
+          "low": "Your reading is below typical reference levels; your doctor can confirm whether this is normal for you.",
+          "high": "Your total cholesterol is above the desirable threshold. Elevated lipids are commonly reviewed for long-term heart health.",
+          "critical": "This reading is significantly elevated and should be discussed promptly with a physician.",
+          "why_consult": "Total cholesterol alone doesn't tell the whole story—a doctor looks at HDL, LDL, triglycerides, and overall cardiovascular context."
+        },
+        "hi": {
+          "what_it_measures": "यह आपके रक्त में मौजूद कुल वसा (HDL और LDL जैसे लिपिड) की संयुक्त मात्रा को दर्शाता है।",
+          "normal": "आपका कुल कोलेस्ट्रॉल सामान्य रूप से वांछनीय सीमा में है।",
+          "low": "आपका मान सामान्य सीमा से कम है; डॉक्टर बता सकते हैं कि यह आपके लिए सामान्य है या नहीं।",
+          "high": "आपका कुल कोलेस्ट्रॉल वांछनीय सीमा से अधिक है। हृदय स्वास्थ्य के संदर्भ में इसकी समीक्षा करना उपयोगी होता है।",
+          "critical": "यह मान काफी अधिक है और इसे शीघ्र चिकित्सक से साझा करना चाहिए।",
+          "why_consult": "डॉक्टर कोलेस्ट्रॉल के साथ HDL, LDL, ट्राइग्लिसराइड्स और जीवनशैली को देखकर पूरा आकलन करते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "हे तुमच्या रक्तात असलेल्या एकूण चरबीचे (HDL आणि LDL सारखे लिपिड्स) एकत्रित प्रमाण दर्शवते.",
+          "normal": "तुमचे एकूण कोलेस्टेरॉल अपेक्षित सामान्य मर्यादेत आहे.",
+          "low": "तुमची नोंद सामान्य मर्यादेपेक्षा कमी आहे; डॉक्टर याबद्दल योग्य स्पष्टीकरण देऊ शकतात.",
+          "high": "तुमचे एकूण कोलेस्टेरॉल अपेक्षित मर्यादेपेक्षा जास्त आहे. हृदय आरोग्याच्या दृष्टीने याची तपासणी करणे उपयुक्त ठरते.",
+          "critical": "हे मूल्य खूप जास्त आहे आणि त्वरित डॉक्टरांशी चर्चा करणे आवश्यक आहे.",
+          "why_consult": "फक्त एकूण कोलेस्टेरॉल पुरेसे नाही; डॉक्टर HDL, LDL, ट्रायग्लिसराईड्स आणि जीवनशैली एकत्र तपासतात."
+        }
+      }
+    },
+    {
+      "code": "hemoglobin",
+      "name": "Hemoglobin",
+      "unit": "g/dL",
+      "ref_low": 12.0,
+      "ref_high": 17.5,
+      "ref_display": "12.0–17.5 g/dL",
+      "critical_low": 7.0,
+      "critical_high": 20.0,
+      "aliases": [
+        "haemoglobin",
+        "hemoglobin",
+        "\\bhb\\b",
+        "\\bhgb\\b"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "A protein in red blood cells that carries oxygen from your lungs to the rest of your body.",
+          "normal": "Your hemoglobin level falls within the standard adult reference range.",
+          "low": "Your hemoglobin is below the reference range. Lower values are sometimes associated with tiredness, pale skin, or nutritional deficiencies.",
+          "high": "Your hemoglobin is above the reference range, which can occur due to dehydration or other physiological factors.",
+          "critical": "This value is outside the safe threshold and requires urgent clinical evaluation.",
+          "why_consult": "Reference ranges vary by sex, age, and altitude—your doctor can investigate any underlying cause safely."
+        },
+        "hi": {
+          "what_it_measures": "यह लाल रक्त कोशिकाओं में मौजूद एक प्रोटीन है जो फेफड़ों से पूरे शरीर में ऑक्सीजन पहुँचाता है।",
+          "normal": "आपका हीमोग्लोबिन स्तर सामान्य वयस्क सीमा के भीतर है।",
+          "low": "आपका हीमोग्लोबिन सामान्य सीमा से कम है। कम मान कभी-कभी थकान, कमजोरी या पोषण की कमी से जुड़ा हो सकता है।",
+          "high": "आपका हीमोग्लोबिन सामान्य सीमा से अधिक है, जो पानी की कमी या अन्य कारणों से हो सकता है।",
+          "critical": "यह मान सुरक्षित सीमा से बाहर है और इसके लिए तत्काल डॉक्टरी मूल्यांकन आवश्यक है।",
+          "why_consult": "सामान्य सीमा उम्र और लिंग के अनुसार बदलती है; डॉक्टर इसके सही कारण की जांच कर सकते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "हे लाल रक्तपेशींमधील एक प्रथिन आहे जे फुफ्फुसातून शरीराच्या सर्व भागांमध्ये ऑक्सिजन पोहोचवते.",
+          "normal": "तुमची हिमोग्लोबिन पातळी सामान्य प्रौढ मर्यादेत आहे.",
+          "low": "तुमचे हिमोग्लोबिन सामान्य मर्यादेपेक्षा कमी आहे. कमी पातळी थकवा, अशक्तपणा किंवा पोषणाच्या कमतरतेशी संबंधित असू शकते.",
+          "high": "तुमचे हिमोग्लोबिन सामान्य मर्यादेपेक्षा जास्त आहे; हे पाण्याच्या कमतरतेमुळे किंवा इतर कारणांमुळे होऊ शकते.",
+          "critical": "हे मूल्य सुरक्षित मर्यादेबाहेर आहे आणि त्यासाठी तातडीची वैद्यकीय तपासणी आवश्यक आहे.",
+          "why_consult": "सामान्य मर्यादा वय आणि लिंगानुसार बदलते; डॉक्टर याचे नेमके कारण तपासू शकतात."
+        }
+      }
+    },
+    {
+      "code": "platelets",
+      "name": "Platelets",
+      "unit": "/uL",
+      "ref_low": 150000,
+      "ref_high": 450000,
+      "ref_display": "150,000–450,000 /uL",
+      "critical_low": 50000,
+      "critical_high": 1000000,
+      "aliases": [
+        "platelet count",
+        "platelets",
+        "\\bplt\\b"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Tiny blood cells that help your blood clot properly when you get a cut or bruise.",
+          "normal": "Your platelet count is within the standard healthy reference interval.",
+          "low": "Your platelet count is lower than typical. Sometimes viral infections or lab variations can temporarily lower counts.",
+          "high": "Your platelet count is higher than typical, which may occur during recovery from infection or inflammation.",
+          "critical": "This count is critically outside the safe range and requires prompt medical attention.",
+          "why_consult": "A doctor may recommend a repeat CBC test or further review to understand why the count changed."
+        },
+        "hi": {
+          "what_it_measures": "ये रक्त की सूक्ष्म कोशिकाएं हैं जो चोट लगने पर रक्त का थक्का जमाने में मदद करती हैं।",
+          "normal": "आपकी प्लेटलेट संख्या सामान्य सीमा के भीतर है।",
+          "low": "आपकी प्लेटलेट संख्या सामान्य से कम है। कभी-कभी वायरल संक्रमण या अन्य कारणों से इसमें अस्थायी कमी आ सकती है।",
+          "high": "आपकी प्लेटलेट संख्या सामान्य से अधिक है, जो सूजन या संक्रमण से उबरने के दौरान हो सकता है।",
+          "critical": "यह संख्या सुरक्षित सीमा से काफी बाहर है और इसे तुरंत डॉक्टर को दिखाना आवश्यक है।",
+          "why_consult": "डॉक्टर कारण समझने के लिए दोबारा CBC जांच या अन्य परीक्षण की सलाह दे सकते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "ह्या रक्तातील सूक्ष्म पेशी आहेत ज्या जखम झाल्यावर रक्त गोठण्यास मदत करतात.",
+          "normal": "तुमची प्लेटलेट संख्या सामान्य मर्यादेत आहे.",
+          "low": "तुमची प्लेटलेट संख्या नेहमीपेक्षा कमी आहे. काहीवेळा विषाणूजन्य संसर्गामुळे यात तात्पुरती घट येऊ शकते.",
+          "high": "तुमची प्लेटलेट संख्या नेहमीपेक्षा जास्त आहे, जी संसर्गातून बरे होताना किंवा सूज असल्यास दिसू शकते.",
+          "critical": "ही संख्या सुरक्षित मर्यादेबाहेर गंभीररीत्या गेली आहे आणि त्वरित वैद्यकीय सल्ला आवश्यक आहे.",
+          "why_consult": "बदलाचे कारण समजून घेण्यासाठी डॉक्टर पुन्हा CBC तपासणी किंवा पुढील तपासणी सुचवू शकतात."
+        }
+      }
+    },
+    {
+      "code": "vitamin_d",
+      "name": "Vitamin D (25-OH)",
+      "unit": "ng/mL",
+      "ref_low": 30,
+      "ref_high": 100,
+      "ref_display": "30–100 ng/mL",
+      "critical_low": 10,
+      "critical_high": 150,
+      "aliases": [
+        "vitamin d\\s*\\(25-?oh\\)",
+        "25-?oh\\s*vitamin d",
+        "vitamin d3?",
+        "vit\\.?\\s*d"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Measures your body's Vitamin D stores, which support bone strength, muscle function, and immune health.",
+          "normal": "Your Vitamin D level is within the standard sufficient range.",
+          "low": "Your Vitamin D is below the optimal range. Limited sunlight exposure and dietary factors are very common contributors.",
+          "high": "Your Vitamin D is above the typical reference interval, which can happen with excessive supplementation.",
+          "critical": "This value is far outside the typical range and should be reviewed promptly with your physician.",
+          "why_consult": "A clinician can determine whether sunlight, nutrition, or monitored supplementation is right for you—avoid high-dose supplements on your own."
+        },
+        "hi": {
+          "what_it_measures": "यह शरीर में विटामिन D के भंडार को मापता है, जो हड्डियों, मांसपेशियों और रोग प्रतिरोधक क्षमता के लिए जरूरी है।",
+          "normal": "आपका विटामिन D स्तर पर्याप्त सामान्य सीमा के भीतर है।",
+          "low": "आपका विटामिन D सामान्य सीमा से कम है। कम धूप और आहार इसके बहुत सामान्य कारण हैं।",
+          "high": "आपका विटामिन D सामान्य सीमा से अधिक है, जो अत्यधिक सप्लीमेंट लेने से हो सकता है।",
+          "critical": "यह मान सामान्य सीमा से काफी बाहर है और इसे शीघ्र चिकित्सक को दिखाना चाहिए।",
+          "why_consult": "डॉक्टर सही मात्रा तय कर सकते हैं; स्वयं से अधिक खुराक वाले सप्लीमेंट न लें।"
+        },
+        "mr": {
+          "what_it_measures": "हे शरीरातील व्हिटॅमिन D चा साठा मोजते, जो हाडांचे बळ, स्नायू आणि प्रतिकारशक्तीसाठी महत्त्वाचे आहे.",
+          "normal": "तुमची व्हिटॅमिन D पातळी पुरेशा सामान्य मर्यादेत आहे.",
+          "low": "तुमचे व्हिटॅमिन D सामान्य मर्यादेपेक्षा कमी आहे. सूर्यप्रकाशाची कमतरता आणि आहार ही याची सामान्य कारणे आहेत.",
+          "high": "तुमचे व्हिटॅमिन D सामान्य मर्यादेपेक्षा जास्त आहे; जास्त सप्लिमेंट्स घेतल्याने असे होऊ शकते.",
+          "critical": "हे मूल्य सामान्य मर्यादेपेक्षा खूप बाहेर आहे आणि डॉक्टरांचा सल्ला आवश्यक आहे.",
+          "why_consult": "डॉक्टर योग्य आहार किंवा सप्लिमेंट्स सुचवू शकतात; स्वतःहून जास्त डोस घेऊ नका."
+        }
+      }
+    },
+    {
+      "code": "tsh",
+      "name": "TSH",
+      "unit": "mIU/L",
+      "ref_low": 0.4,
+      "ref_high": 4.0,
+      "ref_display": "0.4–4.0 mIU/L",
+      "critical_low": 0.05,
+      "critical_high": 20.0,
+      "aliases": [
+        "thyroid stimulating hormone",
+        "\\btsh\\b"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Thyroid-Stimulating Hormone signals your thyroid gland, which helps regulate metabolism, temperature, and energy.",
+          "normal": "Your TSH level is within the standard adult reference range.",
+          "low": "Your TSH is below the typical range, which can sometimes indicate an overactive thyroid gland.",
+          "high": "Your TSH is above the typical range, which can sometimes suggest your thyroid needs extra stimulation.",
+          "critical": "This TSH value is significantly outside normal bounds and needs timely physician follow-up.",
+          "why_consult": "TSH is usually interpreted together with T3/T4 hormone levels and clinical symptoms before any treatment decision."
+        },
+        "hi": {
+          "what_it_measures": "थायरॉइड-स्टिमुलेटिंग हार्मोन आपकी थायरॉइड ग्रंथि को संकेत देता है, जो ऊर्जा और मेटाबॉलिज्म को संतुलित करती है।",
+          "normal": "आपका TSH स्तर सामान्य वयस्क सीमा के भीतर है।",
+          "low": "आपका TSH सामान्य सीमा से कम है, जो कभी-कभी अधिक सक्रिय थायरॉइड का संकेत हो सकता है।",
+          "high": "आपका TSH सामान्य सीमा से अधिक है, जो कभी-कभी कम सक्रिय थायरॉइड से जुड़ा हो सकता है।",
+          "critical": "यह TSH मान सामान्य सीमा से काफी बाहर है और समय पर चिकित्सकीय सलाह जरूरी है।",
+          "why_consult": "किसी भी निर्णय से पहले डॉक्टर TSH के साथ T3/T4 जांच और लक्षणों को मिलाकर देखते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "थायरॉइड-स्टिम्युलेटिंग हार्मोन तुमच्या थायरॉइड ग्रंथीला नियंत्रित करतो, जे शरीराची ऊर्जा आणि चयापचय सांभाळते.",
+          "normal": "तुमची TSH पातळी सामान्य प्रौढ मर्यादेत आहे.",
+          "low": "तुमची TSH नोंद सामान्य मर्यादेपेक्षा कमी आहे; हे कधीकधी जास्त सक्रिय थायरॉइड दर्शवू शकते.",
+          "high": "तुमची TSH नोंद सामान्य मर्यादेपेक्षा जास्त आहे; हे कमी सक्रिय थायरॉइडशी संबंधित असू शकते.",
+          "critical": "हे TSH मूल्य सामान्य मर्यादेपेक्षा बरेच बाहेर आहे आणि तातडीने डॉक्टरांचा सल्ला आवश्यक आहे.",
+          "why_consult": "कोणताही निर्णय घेण्यापूर्वी डॉक्टर T3/T4 तपासण्या आणि लक्षणे एकत्रितपणे पाहतात."
+        }
+      }
+    },
+    {
+      "code": "creatinine",
+      "name": "Serum Creatinine",
+      "unit": "mg/dL",
+      "ref_low": 0.6,
+      "ref_high": 1.3,
+      "ref_display": "0.6–1.3 mg/dL",
+      "critical_low": null,
+      "critical_high": 4.0,
+      "aliases": [
+        "serum creatinine",
+        "creatinine\\s*\\(serum\\)",
+        "creatinine"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "A natural waste product filtered by your kidneys; it helps clinicians check how smoothly your kidneys are clearing waste.",
+          "normal": "Your creatinine level is within the typical adult reference range.",
+          "low": "Your reading is slightly below the usual range, which can occur with lower muscle mass and is often benign.",
+          "high": "Your creatinine is above the standard reference range. Hydration, diet, medications, or kidney strain can affect it.",
+          "critical": "This value is notably elevated and should be evaluated urgently by a healthcare provider.",
+          "why_consult": "Doctors evaluate creatinine alongside age, hydration, blood pressure, and eGFR to understand true kidney health."
+        },
+        "hi": {
+          "what_it_measures": "यह मांसपेशियों से बनने वाला एक प्राकृतिक अपशिष्ट पदार्थ है जिसे गुर्दे (किडनी) छानकर बाहर निकालते हैं।",
+          "normal": "आपका क्रिएटिनिन स्तर सामान्य वयस्क सीमा के भीतर है।",
+          "low": "आपका मान सामान्य से थोड़ा कम है, जो कम मांसपेशी द्रव्यमान के कारण हो सकता है।",
+          "high": "आपका क्रिएटिनिन सामान्य सीमा से अधिक है। पानी की कमी, दवाएं या किडनी पर दबाव इसे प्रभावित कर सकते हैं।",
+          "critical": "यह मान काफी बढ़ा हुआ है और इसका तुरंत डॉक्टर द्वारा मूल्यांकन आवश्यक है।",
+          "why_consult": "सही स्थिति समझने के लिए डॉक्टर उम्र, पानी की मात्रा, ब्लड प्रेशर और eGFR के साथ क्रिएटिनिन को देखते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "हा शरीरात तयार होणारा नैसर्गिक टाकाऊ पदार्थ असून मूत्रपिंड (किडनी) तो रक्तातून गाळून बाहेर टाकतात.",
+          "normal": "तुमची क्रिएटिनिन पातळी सामान्य प्रौढ मर्यादेत आहे.",
+          "low": "तुमची नोंद सामान्यपेक्षा किंचित कमी आहे, जी कमी स्नायूंच्या प्रमाणाशी संबंधित असू शकते.",
+          "high": "तुमचे क्रिएटिनिन सामान्य मर्यादेपेक्षा जास्त आहे. पाण्याची कमतरता, औषधे किंवा किडनीवरील ताण यावर परिणाम करू शकतात.",
+          "critical": "हे मूल्य लक्षणीयरीत्या जास्त आहे आणि त्याची तातडीची वैद्यकीय तपासणी आवश्यक आहे.",
+          "why_consult": "योग्य निष्कर्षासाठी डॉक्टर वय, रक्तदाब, पाणी पिण्याचे प्रमाण आणि eGFR यांचा एकत्र विचार करतात."
+        }
+      }
+    },
+    {
+      "code": "wbc",
+      "name": "WBC Count",
+      "unit": "/uL",
+      "ref_low": 4000,
+      "ref_high": 11000,
+      "ref_display": "4,000–11,000 /uL",
+      "critical_low": 2000,
+      "critical_high": 30000,
+      "aliases": [
+        "white blood cell\\s*count",
+        "total leucocyte count",
+        "total leukocyte count",
+        "\\bwbc\\b",
+        "\\btlc\\b"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "Counts white blood cells, the key part of your immune system that helps defend your body against infections.",
+          "normal": "Your white blood cell count is within the normal adult reference interval.",
+          "low": "Your WBC count is below the usual range; mild dips can follow certain viral illnesses or medications.",
+          "high": "Your WBC count is above the usual range, which commonly happens when your body responds to infection, inflammation, or stress.",
+          "critical": "This count is significantly outside normal limits and requires urgent medical review.",
+          "why_consult": "A clinician reviews the differential count (neutrophils, lymphocytes, etc.) and your symptoms to interpret WBC accurately."
+        },
+        "hi": {
+          "what_it_measures": "यह श्वेत रक्त कोशिकाओं की संख्या मापता है, जो संक्रमण से लड़ने में शरीर की रोग प्रतिरोधक प्रणाली का मुख्य हिस्सा हैं।",
+          "normal": "आपकी WBC संख्या सामान्य वयस्क सीमा के भीतर है।",
+          "low": "आपकी WBC संख्या सामान्य से कम है; कुछ वायरल बीमारियों या दवाओं के कारण इसमें हल्की कमी हो सकती है।",
+          "high": "आपकी WBC संख्या सामान्य से अधिक है, जो अक्सर संक्रमण, सूजन या तनाव के प्रति शरीर की प्रतिक्रिया दर्शाता है।",
+          "critical": "यह मान सामान्य सीमा से काफी बाहर है और इसे शीघ्र चिकित्सक द्वारा देखा जाना चाहिए।",
+          "why_consult": "डॉक्टर सही व्याख्या के लिए लक्षणों के साथ डिफरेंशियल काउंट (न्यूट्रोफिल, लिम्फोसाइट) भी देखते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "हे पांढऱ्या रक्तपेशींची संख्या मोजते, ज्या संसर्गापासून संरक्षण करणाऱ्या रोगप्रतिकारक शक्तीचा मुख्य भाग आहेत.",
+          "normal": "तुमची WBC संख्या सामान्य प्रौढ मर्यादेत आहे.",
+          "low": "तुमची WBC संख्या नेहमीपेक्षा कमी आहे; काही विषाणूजन्य आजार किंवा औषधांमुळे अशी घट दिसू शकते.",
+          "high": "तुमची WBC संख्या नेहमीपेक्षा जास्त आहे, जी संसर्ग, सूज किंवा ताण यावरील शरीराची प्रतिक्रिया असू शकते.",
+          "critical": "ही संख्या सुरक्षित मर्यादेबाहेर खूप जास्त गेली असून तातडीने डॉक्टरांना दाखवणे आवश्यक आहे.",
+          "why_consult": "योग्य अर्थ लावण्यासाठी डॉक्टर लक्षणांबरोबरच इतर रक्तघटकांचे प्रमाणही तपासतात."
+        }
+      }
+    },
+    {
+      "code": "vitamin_b12",
+      "name": "Vitamin B12",
+      "unit": "pg/mL",
+      "ref_low": 200,
+      "ref_high": 900,
+      "ref_display": "200–900 pg/mL",
+      "critical_low": 100,
+      "critical_high": null,
+      "aliases": [
+        "vitamin b12",
+        "vit\\.?\\s*b12",
+        "cobalamin"
+      ],
+      "explanations": {
+        "en": {
+          "what_it_measures": "An essential nutrient that supports healthy nerves, red blood cell production, and steady energy levels.",
+          "normal": "Your Vitamin B12 level falls within the standard reference range.",
+          "low": "Your Vitamin B12 is below the typical range, which is common in vegetarian diets or absorption differences and can contribute to fatigue.",
+          "high": "Your Vitamin B12 is above the usual reference range, often due to recent supplements or multivitamins.",
+          "critical": "This value is significantly low and should be promptly reviewed by your physician.",
+          "why_consult": "Your doctor can confirm whether dietary adjustments or targeted replacement therapy are appropriate."
+        },
+        "hi": {
+          "what_it_measures": "यह नसों के स्वास्थ्य, लाल रक्त कोशिकाओं के निर्माण और ऊर्जा के लिए एक आवश्यक पोषक तत्व है।",
+          "normal": "आपका विटामिन B12 स्तर सामान्य सीमा के भीतर है।",
+          "low": "आपका विटामिन B12 सामान्य से कम है, जो शाकाहारी आहार या अवशोषण की कमी के कारण सामान्य है और थकान पैदा कर सकता है।",
+          "high": "आपका विटामिन B12 सामान्य से अधिक है, जो अक्सर हाल के सप्लीमेंट्स के कारण होता है।",
+          "critical": "यह मान काफी कम है और इसे समय पर डॉक्टर द्वारा देखा जाना चाहिए।",
+          "why_consult": "डॉक्टर सही आहार बदलाव या आवश्यक सप्लीमेंट की सलाह दे सकते हैं।"
+        },
+        "mr": {
+          "what_it_measures": "मज्जासंस्था निरोगी ठेवण्यासाठी, लाल रक्तपेशींच्या निर्मितीसाठी आणि ऊर्जेसाठी हे एक अत्यावश्यक पोषक तत्त्व आहे.",
+          "normal": "तुमची व्हिटॅमिन B12 पातळी सामान्य मर्यादेत आहे.",
+          "low": "तुमचे व्हिटॅमिन B12 सामान्यपेक्षा कमी आहे; शाकाहारी आहार किंवा शोषणातील फरकामुळे हे सामान्यतः दिसून येते.",
+          "high": "तुमचे व्हिटॅमिन B12 नेहमीपेक्षा जास्त आहे; हे बहुतेकदा घेतलेल्या सप्लिमेंट्समुळे असते.",
+          "critical": "हे मूल्य खूपच कमी आहे आणि डॉक्टरांचा त्वरित सल्ला घेणे गरजेचे आहे.",
+          "why_consult": "डॉक्टर आहारामध्ये योग्य बदल किंवा गरजेनुसार पुढील उपचारांबाबत मार्गदर्शन करू शकतात."
+        }
+      }
+    }
+  ]
+}
