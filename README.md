@@ -1,69 +1,112 @@
 # MediTrack Lite
 
-**Care. Clarify. Coordinate.**
+### Care. Clarify. Coordinate.
 
-MediTrack Lite is a modular full-stack Personal Health & Medication Companion built for **PS 07** that helps patients manage daily prescriptions, track live dose adherence, understand laboratory reports in plain multilingual language (**English · हिंदी · मराठी**), connect trusted family caregivers in read-only mode, and share a revocable QR **Personal Health Passport**.
+MediTrack Lite is a modular full-stack Personal Health & Medication Companion built for PS 07. It helps patients manage daily prescriptions, track dose adherence, understand laboratory reports in plain multilingual language (English · हिंदी · मराठी), connect trusted family caregivers in read-only mode, and share a revocable QR Personal Health Passport.
 
-> **Decision-Support & Medical Scope:** MediTrack Lite provides informational, plain-language summaries only. It is not a medical diagnosis, treatment plan, prescription engine, or substitute for professional medical advice. Always consult a qualified physician before changing medications or acting on lab results. All demo data is fictional.
+> **Medical Disclaimer:** MediTrack Lite provides informational, plain-language summaries only. It is not a medical diagnosis, treatment plan, prescription engine, or substitute for professional medical advice. Always consult a qualified physician before changing medications or acting on lab results. All demo data is fictional.
 
 ---
 
 ## Problem Statement
 
-Patients and family caregivers often struggle to maintain multi-dose daily medication schedules while facing diagnostic reports filled with technical jargon and unexplained reference ranges. Without a unified view, missed doses go unnoticed and clinic visits lose time reconstructing histories from scattered papers.
+Patients and family caregivers often struggle to maintain multi-dose daily medication schedules while facing diagnostic reports filled with technical jargon and unexplained reference ranges. Without a unified view, missed doses can go unnoticed and clinic visits may require reconstructing histories from scattered papers.
 
-MediTrack Lite combines prescription schedule management, interactive adherence tracking, deterministic + optional LLM report analysis, read-only caregiver monitoring, and a revocable QR health summary on a single timeline.
+MediTrack Lite combines prescription schedule management, interactive adherence tracking, deterministic and optional AI-powered report analysis, read-only caregiver monitoring, and a revocable QR health summary on a single timeline.
 
 ---
 
-## Signature Feature — Personal Health Passport (Revocable QR Summary)
+## Live Deployment
 
-* **What it is:** A patient-controlled, read-only health snapshot reachable through a scannable QR code at `/passport/<share_token>`. It displays active medications (name, dosage, timing, before/after food), profile context (blood group, allergies, emergency contact), recent flagged lab results (`High`, `Low`, `Critical`), and a persistent medical disclaimer.
-* **Who it helps:** Patients visiting a new clinic, specialist, or emergency room—and elderly patients whose caregivers help coordinate care—who need to share an accurate summary without handing over their full account.
-* **Why we built it:** Real consultations often waste minutes piecing together handwritten prescriptions and lab printouts. The QR Passport prioritizes privacy by design:
-  * Encodes only a short revocable URL token (`secrets.token_urlsafe(16)`), never raw medical JSON.
-  * Supports instant **Revoke / Regenerate** actions so previous tokens immediately return `404`.
-  * Sends `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` on public passport responses.
+The application is deployed using **Render**.
+
+| Component | Hosting | URL |
+|---|---|---|
+| Frontend | Render Static Site | https://meditrack-lite-app-1.onrender.com |
+| Backend API | Render Web Service | https://meditrack-lite-app.onrender.com |
+| Database | Render PostgreSQL | Configured through Render |
+
+**Open the application:**  
+https://meditrack-lite-app-1.onrender.com
+
+The frontend communicates with the Django REST API hosted separately on Render.
+
+---
+
+## Signature Feature — Personal Health Passport
+
+The Personal Health Passport provides a patient-controlled, read-only health snapshot accessible through a scannable QR code at `/passport/<share_token>`.
+
+It displays:
+- Active medications, dosage, timing, and meal relationship.
+- Profile context such as blood group, allergies, and emergency contact.
+- Recent flagged laboratory results (`High`, `Low`, `Critical`).
+- A persistent medical disclaimer.
+
+### Privacy Features
+
+- Uses a short, revocable URL token instead of exposing raw medical JSON.
+- Supports instant Revoke and Regenerate actions.
+- Previous tokens become inaccessible after revocation.
+- Public passport responses use `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
 
 ---
 
 ## Implemented Features
 
 1. **Prescription Schedule Builder (`/schedule`)**
-   * Full CRUD for medications including dosage (e.g., `500mg`), timing (`Morning`, `Afternoon`, `Night`), meal relationship (`Before food` / `After food`), and duration.
+   - Create, view, update, and delete medication schedules.
+   - Supports dosage, timing, meal relationship, and duration.
+
 2. **Interactive Dose Adherence (`/dashboard`, `/schedule`)**
-   * One-click `Taken` / `Missed` logging for scheduled doses with live daily adherence percentage calculation.
-3. **Diagnostic Report Ingestion & AI Trigger (`/lab-analyzer`)**
-   * Accepts pasted lab report text or `.txt`/`.pdf` uploads (`pypdf`) covering 10 common biomarkers (`Fasting Glucose`, `HbA1c`, `Total Cholesterol`, `Hemoglobin`, `Platelets`, `Vitamin D (25-OH)`, `TSH`, `Serum Creatinine`, `WBC Count`, `Vitamin B12`).
-   * **Level 1 (Default):** Deterministic Python regex/reference-interval matching (`Normal`, `Low`, `High`, `Critical`) + offline structured glossary.
-   * **Level 2 (Optional):** Synthesizes empathetic plain-language explanations via `GEMINI_API_KEY` or `OPENAI_API_KEY`, with automatic fallback to Level 1.
-4. **Multilingual Medical Explainer (`EN | हिं | मर`)**
-   * Instant, offline-ready structured biomarker explanations in English, Hindi (`हिंदी`), and Marathi (`मराठी`), with language-aware LLM synthesis when configured.
+   - One-click `Taken` and `Missed` dose logging.
+   - Calculates daily adherence percentage.
+
+3. **Diagnostic Report Analyzer (`/lab-analyzer`)**
+   - Accepts pasted laboratory report text or `.txt` and `.pdf` uploads.
+   - Supports 10 common biomarkers, including Fasting Glucose, HbA1c, Total Cholesterol, Hemoglobin, Platelets, Vitamin D, TSH, Serum Creatinine, WBC Count, and Vitamin B12.
+   - Level 1: Deterministic Python-based extraction and reference-interval matching.
+   - Level 2: Optional AI-generated plain-language explanations with automatic fallback to Level 1.
+
+4. **Multilingual Medical Explainer**
+   - Provides explanations in English, Hindi, and Marathi.
+   - Supports language-aware AI synthesis when configured.
+
 5. **Unified Health Timeline (`/timeline`)**
-   * Chronological feed uniting scheduled doses, `Taken` / `Missed` adherence logs, and analyzed lab reports with status badges.
+   - Displays scheduled doses, adherence logs, and analyzed laboratory reports chronologically.
+
 6. **Family Caregiver Mode (`/caregiver`)**
-   * Patient-approved, strictly read-only caregiver view showing adherence percentage, highlighted `Missed` doses, and flagged lab markers—with backend permission checks returning `403 Forbidden` on prescription mutations.
-7. **Authentication & REST API**
-   * JWT-based authentication (`SimpleJWT`) separating patient and caregiver workflows across DRF endpoints.
+   - Provides patient-approved, read-only monitoring.
+   - Displays adherence information, missed doses, and flagged laboratory markers.
+   - Backend permission checks prevent caregivers from modifying prescriptions.
+
+7. **Authentication and REST API**
+   - JWT-based authentication using SimpleJWT.
+   - Separate patient and caregiver workflows.
 
 ---
 
 ## Technology Stack
 
-* **Backend (`/backend`):** Python 3.13, Django 5.2, Django REST Framework, SimpleJWT, `django-cors-headers`, `pypdf`, WhiteNoise, Gunicorn
-* **Frontend (`/frontend`):** React 18, Vite, Tailwind CSS, React Router, `lucide-react`, `qrcode.react`
-* **Database:** SQLite for local development; PostgreSQL-ready via `DATABASE_URL`
-* **AI & Glossary:** Level 1 deterministic rule engine + `biomarker_glossary.json` (`EN`/`HI`/`MR`), optional Gemini/OpenAI API enhancement
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, Vite, Tailwind CSS, React Router |
+| Backend | Python 3.13, Django 5.2, Django REST Framework |
+| Authentication | SimpleJWT |
+| Database | PostgreSQL on Render; SQLite for local development |
+| Deployment | Render Static Site, Render Web Service |
+| AI Integration | Optional Gemini API / OpenAI API |
+| Other Libraries | pypdf, WhiteNoise, Gunicorn, lucide-react, qrcode.react |
 
 ---
 
 ## Architecture Overview
 
-* `backend/health/services/adherence.py` — Daily adherence aggregation and missed-dose summaries.
-* `backend/health/services/lab_analyzer.py` — Biomarker extraction, reference-range tagging, Level 1 glossary lookup, and optional Level 2 LLM synthesis.
-* `backend/health/services/biomarker_glossary.json` — Structured multilingual reference explanations.
-* `backend/health/management/commands/seed_demo.py` — Idempotent fixture generator for demo patient, caregiver, schedules, logs, and reports.
-* `frontend/src/pages/` — `Dashboard`, `Schedule`, `LabAnalyzer`, `Timeline`, `Caregiver`, `Passport`, `PublicPassport`, `Auth`.
+- `backend/health/services/adherence.py` — Daily adherence aggregation and missed-dose summaries.
+- `backend/health/services/lab_analyzer.py` — Biomarker extraction, reference-range tagging, glossary lookup, and optional AI synthesis.
+- `backend/health/services/biomarker_glossary.json` — Structured multilingual biomarker explanations.
+- `backend/health/management/commands/seed_demo.py` — Demo data generator for patient, caregiver, schedules, logs, and reports.
+- `frontend/src/pages/` — Dashboard, Schedule, Lab Analyzer, Timeline, Caregiver, Passport, Public Passport, and Authentication pages.
 
 ---
 
@@ -93,21 +136,9 @@ meditrack-lite-app/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Layout.jsx
-│   │   │   ├── StatusBadge.jsx
-│   │   │   ├── LanguageSwitcher.jsx
-│   │   │   └── MedicalDisclaimer.jsx
-│   │   ├── context/AuthContext.jsx
-│   │   ├── lib/api.js
+│   │   ├── context/
+│   │   ├── lib/
 │   │   └── pages/
-│   │       ├── Dashboard.jsx
-│   │       ├── Schedule.jsx
-│   │       ├── LabAnalyzer.jsx
-│   │       ├── Timeline.jsx
-│   │       ├── Caregiver.jsx
-│   │       ├── Passport.jsx
-│   │       ├── PublicPassport.jsx
-│   │       └── Auth.jsx
 │   ├── .env.example
 │   ├── package.json
 │   └── vercel.json
@@ -118,11 +149,23 @@ meditrack-lite-app/
 
 ---
 
-## Installation & Local Setup
+## Installation and Local Setup
 
-### Windows (PowerShell)
+### Prerequisites
 
-**1. Backend (Django on port 8000)**
+- Python 3.13
+- Node.js and npm
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/atharvwankhade15-asta/meditrack-lite-app.git
+cd meditrack-lite-app
+```
+
+### 2. Set up the backend
+
 ```powershell
 cd backend
 python -m venv venv
@@ -134,7 +177,12 @@ python manage.py seed_demo
 python manage.py runserver 8000
 ```
 
-**2. Frontend (React + Vite on port 5173)**
+The Django backend runs at `http://localhost:8000`.
+
+### 3. Set up the frontend
+
+Open another terminal:
+
 ```powershell
 cd frontend
 npm install
@@ -142,55 +190,164 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173`. Optional Level 2 AI synthesis activates automatically if `GEMINI_API_KEY` or `OPENAI_API_KEY` is set in `backend/.env`.
+The React frontend runs at `http://localhost:5173`.
 
-### Demo Account Credentials (Fictional Data)
+Configure the frontend `.env` with the local backend API URL as specified in `frontend/.env.example`.
 
-| Role | Username | Password | Access Scope |
-| :--- | :--- | :--- | :--- |
-| Patient | `aarav_demo` | `Demo@1234` | Full access (Schedule, Dose Tracker, Lab Analyzer, Timeline, Caregiver Links, Health Passport QR) |
-| Caregiver | `meera_caregiver` | `Demo@1234` | Read-only Caregiver Mode linked to `aarav_demo` |
+Optional Level 2 AI synthesis can be enabled by configuring `GEMINI_API_KEY` or `OPENAI_API_KEY` in `backend/.env`. The deterministic Level 1 analyzer remains available without an AI API key.
+
+---
+
+## Demo Account Credentials
+
+The following accounts use fictional demonstration data.
+
+| Role | Username | Password | Access |
+|---|---|---|---|
+| Patient | `aarav_demo` | `Demo@1234` | Full application access |
+| Caregiver | `meera_caregiver` | `Demo@1234` | Read-only caregiver access |
+
+The caregiver account is linked to the demo patient account.
+
+**Note:** These are public demo credentials, not production credentials. Do not use them for real personal health information.
 
 ---
 
 ## Automated Verification
 
-```bash
-# Backend tests
-cd backend && python manage.py test
+### Backend Tests
 
-# Frontend production build
-cd frontend && npm run build
+```bash
+cd backend
+python manage.py test
 ```
+
+### Frontend Production Build
+
+```bash
+cd frontend
+npm run build
+```
+
+Run these commands after making code changes to verify the backend tests and frontend production build.
 
 ---
 
-## Deployment (Render + Vercel)
+## Deployment — Render
 
-### Backend on Render
-* Uses `render.yaml` and `backend/Procfile` with root directory set to `backend`.
-* Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS` (exact Render hostname or configured host list), `DATABASE_URL` (PostgreSQL), `CORS_ALLOWED_ORIGINS`, `PUBLIC_APP_URL`, and optional `GEMINI_API_KEY` / `OPENAI_API_KEY`.
+MediTrack Lite uses Render for frontend hosting, backend hosting, and PostgreSQL database hosting.
 
-### Frontend on Vercel
-* Root directory: `frontend` | Build command: `npm run build` | Output directory: `dist`.
-* `frontend/vercel.json` rewrites SPA routes including `/passport/:token`.
-* Configure `VITE_API_BASE_URL` and `VITE_PUBLIC_APP_URL` to your deployed URLs before regenerating QR codes for mobile scans.
+### 1. Backend — Render Web Service
+
+- **Service type:** Web Service
+- **Root Directory:** `backend`
+- **Environment:** Python
+- **Build Command:**
+
+```bash
+pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+```
+
+- **Start Command:**
+
+```bash
+python manage.py seed_demo && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+The demo seeding command is intended for the project's fictional demo data. Ensure it remains safe to rerun before using this startup configuration in another environment.
+
+Configure the following environment variables in Render:
+
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SECRET_KEY` | Django secret key |
+| `DJANGO_DEBUG` | Set to `False` |
+| `DJANGO_ALLOWED_HOSTS` | Allowed backend hostnames |
+| `DATABASE_URL` | Render PostgreSQL connection string |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origin |
+| `PUBLIC_APP_URL` | Public frontend URL |
+| `GEMINI_API_KEY` | Optional Gemini integration |
+| `OPENAI_API_KEY` | Optional OpenAI integration |
+
+For the current deployment, the frontend origin is:
+
+```text
+https://meditrack-lite-app-1.onrender.com
+```
+
+### 2. Database — Render PostgreSQL
+
+- Create or connect a PostgreSQL database through Render.
+- Configure the backend's `DATABASE_URL` using the database connection string.
+- Run Django migrations during deployment.
+- Use PostgreSQL for the deployed application rather than the local SQLite database.
+
+### 3. Frontend — Render Static Site
+
+- **Service type:** Static Site
+- **Root Directory:** `frontend`
+- **Build Command:**
+
+```bash
+npm install && npm run build
+```
+
+- **Publish Directory:**
+
+```text
+dist
+```
+
+Configure these frontend environment variables:
+
+```env
+VITE_API_BASE_URL=https://meditrack-lite-app.onrender.com
+VITE_PUBLIC_APP_URL=https://meditrack-lite-app-1.onrender.com
+```
+
+Configure a rewrite rule for React Router routes:
+
+| Source | Destination | Action |
+|---|---|---|
+| `/*` | `/index.html` | Rewrite |
+
+This allows frontend routes such as `/dashboard`, `/schedule`, and `/passport/...` to work when opened directly.
+
+### 4. Live Application URLs
+
+- **Frontend:** https://meditrack-lite-app-1.onrender.com
+- **Backend:** https://meditrack-lite-app.onrender.com
+
+Open the frontend URL to use MediTrack Lite.
+
+### Render Free-Tier Notes
+
+- Free Render web services may sleep after a period of inactivity.
+- The first request after the backend has slept may take longer while the service starts.
+- Free database plans have usage and availability limitations. Check Render's current plan documentation and keep backups of important data.
 
 ---
 
 ## Current Limitations
 
-* **Non-Clinical Parser Scope:** Level 1 regex parsing targets 10 common biomarkers and may miss unconventional lab layouts or scanned image PDFs without OCR.
-* **Single-Patient Passport Scope:** Shared tokens expose a point-in-time snapshot rather than granular per-section field toggles.
-* **Local SQLite Default:** SQLite is intended for local development and demo runs; production deployments should use PostgreSQL.
-* **Advisory Only:** No automated refill ordering, pharmacy dispatch, or clinical triage rules are included.
+- **Non-Clinical Parser Scope:** Level 1 regex parsing targets 10 common biomarkers and may miss unconventional laboratory layouts or scanned PDFs without OCR.
+- **Single-Patient Passport Scope:** Shared tokens expose a point-in-time snapshot rather than granular per-section field controls.
+- **Local SQLite Default:** SQLite is intended for local development; the deployed application uses PostgreSQL.
+- **Advisory Only:** No automated refill ordering, pharmacy dispatch, or clinical triage rules are included.
+- **Optional AI Dependency:** AI-generated explanations require a configured API key. The deterministic analyzer provides the fallback.
 
 ---
 
 ## Future Development Roadmap
 
-* **OCR for Scanned Reports:** Add Tesseract/vision extraction for photographed lab sheets and image-only PDFs.
-* **Smart Reminder Channels:** Web Push, SMS/WhatsApp dose nudges, and escalation alerts for repeated missed doses.
-* **Granular Passport Controls:** Per-field sharing toggles, expiration timestamps, and access audit logs.
-* **Longitudinal Biomarker Trends:** Multi-report charts tracking `HbA1c`, `TSH`, and lipid trajectories alongside doctor-visit PDF exports.
-* **Expanded Regional Support:** Additional Indian languages and ABDM/FHIR-aligned export schemas.
+- OCR support for scanned laboratory reports and image-only PDFs.
+- Smart reminders through Web Push, SMS, or WhatsApp.
+- Granular Passport controls with per-field sharing, expiry timestamps, and access logs.
+- Longitudinal biomarker trend charts.
+- Additional Indian language support and ABDM/FHIR-aligned export formats.
+
+---
+
+## Disclaimer
+
+MediTrack Lite is an educational and informational project. It does not provide medical diagnosis or treatment recommendations. All demonstration information is fictional. Users should consult qualified healthcare professionals for medical decisions.
