@@ -123,7 +123,11 @@ FRONTEND_URL = (
     or ("http://localhost:5173" if DEBUG else "https://meditrack-lite-app-1.onrender.com")
 ).rstrip("/")
 
-# Password recovery email settings (free Gmail App Password SMTP or console fallback)
+# Password recovery email settings
+# IMPORTANT: Render Free Web Services block outbound SMTP ports 25, 465, and 587.
+# Use an HTTPS email API (e.g., Resend via RESEND_API_KEY over port 443) in production.
+# Locally, Django automatically defaults to console.EmailBackend when unconfigured.
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com").strip()
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in {"1", "true", "yes"}

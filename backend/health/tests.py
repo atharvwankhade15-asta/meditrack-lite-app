@@ -305,3 +305,82 @@ class AccountRecoveryTests(TestCase):
             format="json",
         )
         self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_forgot_credentials_returns_generic_200_on_email_failure(self):
+        from unittest.mock import patch
+
+        with patch(
+            "health.views.send_recovery_email",
+            side_effect=RuntimeError("Simulated transport error"),
+        ):
+            resp = self.client.post(
+                reverse("auth-forgot-credentials"),
+                {"email": "recover@example.com"},
+                format="json",
+            )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            resp.data["detail"],
+            "If an account exists for that email, we've sent recovery instructions.",
+        )
+
+    def test_duplicate_username_and_email_on_signup_return_account_exists(self):
+        # Case-insensitive duplicate username
+        dup_user = self.client.post(
+            reverse("auth-register"),
+            {
+                "username": "RECOVER_ME",
+                "email": "new@example.com",
+                "password": "StrongPassword1!",
+            },
+            format="json",
+        )
+        self.assertEqual(dup_user.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(dup_user.data["code"], "account_exists")
+        self.assertEqual(dup_user.data["field"], "username")
+
+        # Case-insensitive duplicate email
+        dup_email = self.client.post(
+            reverse("auth-register"),
+            {
+                "username": "brand_new_user",
+                "email": "RECOVER@Example.com",
+                "password": "StrongPassword1!",
+            },
+            format="json",
+        )
+        self.assertEqual(dup_email.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(dup_email.data["code"], "account_exists")
+        self.assertEqual(dup_email.data["field"], "email")
+
+    def test_db_enforces_case_insensitive_uniqueness(self):
+        from django.db import IntegrityError, transaction
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user("RECOVER_ME", email="u1@example.com", password="x")
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user("unique_user_2", email="RECOVER@EXAMPLE.COM", password="x")
+
+    def test_register_integrity_error_maps_to_account_exists(self):
+        from unittest.mock import patch
+        from django.db import IntegrityError
+
+        with patch(
+            "health.serializers.RegisterSerializer.save",
+            side_effect=IntegrityError("UNIQUE constraint failed: auth_user.email"),
+        ):
+            resp = self.client.post(
+                reverse("auth-register"),
+                {
+                    "username": "race_user",
+                    "email": "race@example.com",
+                    "password": "StrongPassword1!",
+                },
+                format="json",
+            )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(resp.data["code"], "account_exists")
+        self.assertEqual(resp.data["field"], "email")

@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, HeartPulse, Mail, Send } from "lucide-react";
 import MedicalDisclaimer from "../components/MedicalDisclaimer.jsx";
 import { apiRequest } from "../lib/api.js";
 
 export default function ForgotCredentialsPage() {
-  const [email, setEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  const [email, setEmail] = useState(() => (searchParams.get("email") || "").trim());
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");

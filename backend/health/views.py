@@ -8,8 +8,8 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email as django_validate_email
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
@@ -41,6 +41,7 @@ from .serializers import (
     UserProfileSerializer,
 )
 from .services.adherence import get_daily_schedule_and_adherence
+from .services.email_service import send_recovery_email
 from .services.lab_analyzer import (
     DISCLAIMERS,
     SAMPLE_LAB_TEXT,
@@ -146,13 +147,44 @@ def _build_passport_payload(profile: UserProfile, include_url: bool = False) -> 
     return payload
 
 
+def _account_exists_response(field: str) -> Response:
+    label = "email" if field == "email" else "username"
+    return Response(
+        {
+            "code": "account_exists",
+            "field": label,
+            "detail": (
+                f"An account with this {label} already exists. "
+                "Please sign in or recover your username/password."
+            ),
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+
+        username = serializer.validated_data["username"]
+        email = serializer.validated_data.get("email", "")
+
+        if User.objects.filter(username__iexact=username).exists():
+            return _account_exists_response("username")
+        if email and User.objects.filter(email__iexact=email).exists():
+            return _account_exists_response("email")
+
+        try:
+            user = serializer.save()
+        except IntegrityError as exc:
+            err_msg = str(exc).lower()
+            if "email" in err_msg:
+                return _account_exists_response("email")
+            return _account_exists_response("username")
+
         refresh = RefreshToken.for_user(user)
         profile = _get_or_create_profile(user)
         return Response(
@@ -261,15 +293,15 @@ class ForgotCredentialsView(APIView):
                 "— MediTrack Lite"
             )
             try:
-                send_mail(
+                send_recovery_email(
+                    recipient=user.email,
                     subject=subject,
-                    message=body,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False,
+                    body=body,
                 )
             except Exception as exc:  # pragma: no cover - logged safely without leaking enumeration
-                logger.warning("Failed to send recovery email for user_id=%s: %s", user.pk, exc)
+                logger.warning(
+                    "Recovery email delivery failed (type=%s)", type(exc).__name__
+                )
 
         return Response(
             {"detail": RECOVERY_GENERIC_MESSAGE},

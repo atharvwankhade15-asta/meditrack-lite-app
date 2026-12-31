@@ -23,6 +23,8 @@ services:
         value: "https://meditrack-lite-app-1.onrender.com"
       - key: FRONTEND_URL
         value: "https://meditrack-lite-app-1.onrender.com"
+      - key: RESEND_API_KEY
+        sync: false
       - key: EMAIL_HOST
         value: "smtp.gmail.com"
       - key: EMAIL_PORT

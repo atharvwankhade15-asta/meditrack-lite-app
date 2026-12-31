@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -50,23 +51,25 @@ class RegisterSerializer(serializers.Serializer):
     )
 
     def validate_username(self, value):
-        if User.objects.filter(username__iexact=value.strip()).exists():
-            raise serializers.ValidationError("This username is already taken.")
         return value.strip()
 
+    def validate_email(self, value):
+        return value.strip().lower()
+
     def create(self, validated_data):
-        user = User.objects.create_user(
-            username=validated_data["username"],
-            email=validated_data.get("email", ""),
-            password=validated_data["password"],
-        )
-        profile = UserProfile.objects.create(
-            user=user,
-            role=validated_data["role"],
-            full_name=validated_data.get("full_name") or user.username,
-        )
-        if profile.role == UserProfile.ROLE_PATIENT:
-            profile.ensure_share_token()
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=validated_data["username"],
+                email=validated_data.get("email", ""),
+                password=validated_data["password"],
+            )
+            profile = UserProfile.objects.create(
+                user=user,
+                role=validated_data["role"],
+                full_name=validated_data.get("full_name") or user.username,
+            )
+            if profile.role == UserProfile.ROLE_PATIENT:
+                profile.ensure_share_token()
         return user
 
 

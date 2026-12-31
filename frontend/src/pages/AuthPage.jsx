@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, HeartPulse, QrCode, ShieldCheck, Users } from "lucide-react";
+import { AlertCircle, ArrowRight, HeartPulse, QrCode, ShieldCheck, Users } from "lucide-react";
 import MedicalDisclaimer from "../components/MedicalDisclaimer.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -16,6 +16,7 @@ export default function AuthPage() {
     role: "patient",
   });
   const [error, setError] = useState("");
+  const [accountExists, setAccountExists] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to={user.role === "caregiver" ? "/caregiver" : "/"} replace />;
@@ -23,6 +24,7 @@ export default function AuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setAccountExists(null);
     setSubmitting(true);
     try {
       const account =
@@ -31,7 +33,16 @@ export default function AuthPage() {
           : await register(form);
       navigate(account.role === "caregiver" ? "/caregiver" : "/");
     } catch (err) {
-      setError(err.message || "Authentication failed. Please try again.");
+      if (mode === "register" && err.data?.code === "account_exists") {
+        setAccountExists({
+          field: err.data.field,
+          detail:
+            err.data.detail ||
+            "An account already exists with these details. Please sign in or recover your account.",
+        });
+      } else {
+        setError(err.message || "Authentication failed. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -108,6 +119,7 @@ export default function AuthPage() {
                 onClick={() => {
                   setMode("login");
                   setError("");
+                  setAccountExists(null);
                 }}
                 className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
                   mode === "login"
@@ -122,6 +134,7 @@ export default function AuthPage() {
                 onClick={() => {
                   setMode("register");
                   setError("");
+                  setAccountExists(null);
                 }}
                 className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
                   mode === "register"
@@ -215,6 +228,46 @@ export default function AuthPage() {
                   </div>
                 )}
               </div>
+
+              {accountExists && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 space-y-2"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <div className="space-y-0.5">
+                      <p className="font-semibold">
+                        An account already exists with these details.
+                      </p>
+                      <p className="text-amber-900">{accountExists.detail}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pl-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setAccountExists(null);
+                        setError("");
+                      }}
+                      className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+                    >
+                      Sign In
+                    </button>
+                    <Link
+                      to={
+                        form.email.trim()
+                          ? `/forgot-credentials?email=${encodeURIComponent(form.email.trim())}`
+                          : "/forgot-credentials"
+                      }
+                      className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+                    >
+                      Forgot username or password?
+                    </Link>
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
