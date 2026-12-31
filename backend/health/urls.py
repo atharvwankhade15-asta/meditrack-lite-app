@@ -9,6 +9,7 @@ from .views import (
     CaregiverLinksView,
     DashboardSummaryView,
     EnhanceLabReportLanguageView,
+    ForgotCredentialsView,
     LabMetaView,
     LabReportDetailView,
     LabReportListView,
@@ -21,6 +22,7 @@ from .views import (
     PassportRevokeView,
     PublicPassportView,
     RegisterView,
+    ResetPasswordConfirmView,
     TimelineView,
     TodayDosesView,
 )
@@ -34,6 +36,16 @@ urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="auth-login"),
     path("auth/refresh/", TokenRefreshView.as_view(), name="auth-refresh"),
     path("auth/me/", MeView.as_view(), name="auth-me"),
+    path(
+        "auth/forgot-credentials/",
+        ForgotCredentialsView.as_view(),
+        name="auth-forgot-credentials",
+    ),
+    path(
+        "auth/reset-password-confirm/",
+        ResetPasswordConfirmView.as_view(),
+        name="auth-reset-password-confirm",
+    ),
     # Dashboard & Doses
     path("dashboard/summary/", DashboardSummaryView.as_view(), name="dashboard-summary"),
     path("doses/today/", TodayDosesView.as_view(), name="doses-today"),

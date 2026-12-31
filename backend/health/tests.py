@@ -1,9 +1,12 @@
 """Automated API and service tests for MediTrack Lite."""
 
 from datetime import timedelta
+import re
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -187,3 +190,118 @@ class MediTrackLiteApiTests(TestCase):
         types = {e["type"] for e in resp.data["events"]}
         self.assertIn("scheduled_dose", types)
         self.assertIn("lab_report", types)
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    FRONTEND_URL="https://meditrack-lite-app-1.onrender.com",
+)
+class AccountRecoveryTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            "recover_me",
+            email="recover@example.com",
+            password="OldStrongPassword1!",
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_forgot_credentials_valid_email_sends_username_and_reset_link(self):
+        resp = self.client.post(
+            reverse("auth-forgot-credentials"),
+            {"email": "RECOVER@example.com"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            resp.data["detail"],
+            "If an account exists for that email, we've sent recovery instructions.",
+        )
+        self.assertEqual(resp["Cache-Control"], "no-store")
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        self.assertIn("recover_me", body)
+        self.assertIn("https://meditrack-lite-app-1.onrender.com/reset-password?uid=", body)
+        self.assertIn("&token=", body)
+
+    def test_forgot_credentials_unknown_email_does_not_enumerate(self):
+        resp = self.client.post(
+            reverse("auth-forgot-credentials"),
+            {"email": "nobody@example.com"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            resp.data["detail"],
+            "If an account exists for that email, we've sent recovery instructions.",
+        )
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_reset_password_confirm_valid_and_single_use(self):
+        self.client.post(
+            reverse("auth-forgot-credentials"),
+            {"email": "recover@example.com"},
+            format="json",
+        )
+        body = mail.outbox[0].body
+        match = re.search(r"uid=([^&\s]+)&token=([^\s]+)", body)
+        self.assertIsNotNone(match)
+        uid, token = match.group(1), match.group(2)
+
+        # Reject weak password
+        weak = self.client.post(
+            reverse("auth-reset-password-confirm"),
+            {"uid": uid, "token": token, "new_password": "123"},
+            format="json",
+        )
+        self.assertEqual(weak.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid reset succeeds
+        ok = self.client.post(
+            reverse("auth-reset-password-confirm"),
+            {"uid": uid, "token": token, "new_password": "NewStrongPassword9!"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+
+        # Can now login with new password
+        login_ok = self.client.post(
+            reverse("auth-login"),
+            {"username": "recover_me", "password": "NewStrongPassword9!"},
+            format="json",
+        )
+        self.assertEqual(login_ok.status_code, status.HTTP_200_OK)
+
+        # Token is single-use: replaying it returns 400
+        replay = self.client.post(
+            reverse("auth-reset-password-confirm"),
+            {"uid": uid, "token": token, "new_password": "AnotherPassword8!"},
+            format="json",
+        )
+        self.assertEqual(replay.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_reset_password_confirm_invalid_or_expired_token(self):
+        resp = self.client.post(
+            reverse("auth-reset-password-confirm"),
+            {"uid": "invalid", "token": "bad-token", "new_password": "NewStrongPassword9!"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_forgot_credentials_rate_limit(self):
+        for _ in range(5):
+            r = self.client.post(
+                reverse("auth-forgot-credentials"),
+                {"email": "nobody@example.com"},
+                format="json",
+            )
+            self.assertEqual(r.status_code, status.HTTP_200_OK)
+        blocked = self.client.post(
+            reverse("auth-forgot-credentials"),
+            {"email": "nobody@example.com"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)

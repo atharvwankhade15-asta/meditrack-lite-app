@@ -84,6 +84,12 @@ It displays:
    - JWT-based authentication using SimpleJWT.
    - Separate patient and caregiver workflows.
 
+8. **Combined "Can't Sign In?" Recovery Flow (`/forgot-credentials`, `/reset-password`)**
+   - Free, self-service account recovery powered by Django's built-in `default_token_generator` (no paid services required).
+   - `POST /api/auth/forgot-credentials/` sends a single email containing both a **username reminder** and a single-use, 1-hour password reset link (`${FRONTEND_URL}/reset-password?uid=<uid>&token=<token>`).
+   - `POST /api/auth/reset-password-confirm/` validates the token and Django password strength rules before updating the password and invalidating the token.
+   - Security protections: always returns the same generic HTTP `200` message to prevent account enumeration, applies scoped DRF rate limiting (`5/hour` forgot-credentials, `10/hour` reset-password-confirm), sends `Cache-Control: no-store`, and uses `console.EmailBackend` automatically when SMTP credentials are absent locally.
+
 ---
 
 ## Technology Stack
@@ -266,8 +272,20 @@ Configure the following environment variables in Render:
 | `DATABASE_URL` | Render PostgreSQL connection string |
 | `CORS_ALLOWED_ORIGINS` | Allowed frontend origin |
 | `PUBLIC_APP_URL` | Public frontend URL |
+| `FRONTEND_URL` | Base URL for password reset links (`https://meditrack-lite-app-1.onrender.com` in prod, `http://localhost:5173` locally) |
+| `EMAIL_HOST` | SMTP host (default: `smtp.gmail.com`) |
+| `EMAIL_PORT` | SMTP port (default: `587`) |
+| `EMAIL_USE_TLS` | Enable TLS (`True`) |
+| `EMAIL_HOST_USER` | Optional SMTP username (e.g., Gmail address) |
+| `EMAIL_HOST_PASSWORD` | Optional Gmail App Password (16-char app password, never your main password) |
+| `DEFAULT_FROM_EMAIL` | Optional sender email address (defaults to `EMAIL_HOST_USER`) |
 | `GEMINI_API_KEY` | Optional Gemini integration |
 | `OPENAI_API_KEY` | Optional OpenAI integration |
+
+**Free Email Recovery Setup:**
+- **Local development:** Leave `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` empty — Django automatically uses `console.EmailBackend` and prints the username reminder + reset link straight to the terminal.
+- **Production (Free Gmail App Password SMTP):** Enable 2-Step Verification on a Gmail account, generate an App Password at Google Account → Security → App Passwords, and set `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` in Render. Never commit these secrets to Git.
+- **Note on throttling:** Rate limiting uses Django's built-in `LocMemCache` (zero Redis required), which is per worker process.
 
 For the current deployment, the frontend origin is:
 
@@ -311,9 +329,14 @@ Configure a rewrite rule for React Router routes:
 |---|---|---|
 | `/*` | `/index.html` | Rewrite |
 
-This allows frontend routes such as `/dashboard`, `/schedule`, and `/passport/...` to work when opened directly.
+This allows frontend routes such as `/dashboard`, `/schedule`, `/forgot-credentials`, `/reset-password`, and `/passport/...` to work when opened directly.
 
-### 4. Live Application URLs
+### 4. Auto-Deploy on Push to `main`
+
+- Both the backend Web Service (`meditrack-lite-app`) and frontend Static Site (`meditrack-lite-app-1`) are configured with `autoDeploy: true` in `render.yaml`.
+- Every push to the `main` branch automatically triggers a fresh Render build and deploy for both services.
+
+### 5. Live Application URLs
 
 - **Frontend:** https://meditrack-lite-app-1.onrender.com
 - **Backend:** https://meditrack-lite-app.onrender.com

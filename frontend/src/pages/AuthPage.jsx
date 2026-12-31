@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, HeartPulse, QrCode, ShieldCheck, Users } from "lucide-react";
 import MedicalDisclaimer from "../components/MedicalDisclaimer.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -204,6 +204,16 @@ export default function AuthPage() {
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
+                {mode === "login" && (
+                  <div className="mt-1.5 text-right">
+                    <Link
+                      to="/forgot-credentials"
+                      className="text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                    >
+                      Forgot username or password?
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {error && (

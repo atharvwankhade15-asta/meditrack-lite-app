@@ -117,6 +117,41 @@ CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = list(CORS_ALLOWED_ORIGINS)
 
 PUBLIC_APP_URL = os.getenv("PUBLIC_APP_URL", "http://localhost:5173").rstrip("/")
+FRONTEND_URL = (
+    os.getenv("FRONTEND_URL")
+    or os.getenv("PUBLIC_APP_URL")
+    or ("http://localhost:5173" if DEBUG else "https://meditrack-lite-app-1.onrender.com")
+).rstrip("/")
+
+# Password recovery email settings (free Gmail App Password SMTP or console fallback)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com").strip()
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in {"1", "true", "yes"}
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "noreply@meditrack-lite.local"
+).strip()
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    (
+        "django.core.mail.backends.smtp.EmailBackend"
+        if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+        else "django.core.mail.backends.console.EmailBackend"
+    ),
+).strip()
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "15"))
+
+# Single-use password reset links expire after 1 hour (3600 seconds)
+PASSWORD_RESET_TIMEOUT = 3600
+
+# In-memory cache used for DRF rate limiting on recovery endpoints (no Redis required)
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "meditrack-lite-throttle",
+    }
+}
 
 # Optional Level 2 LLM configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
@@ -135,6 +170,10 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": (
         "rest_framework.renderers.JSONRenderer",
     ),
+    "DEFAULT_THROTTLE_RATES": {
+        "forgot_credentials": os.getenv("FORGOT_CREDENTIALS_THROTTLE", "5/hour"),
+        "reset_password": os.getenv("RESET_PASSWORD_THROTTLE", "10/hour"),
+    },
 }
 
 SIMPLE_JWT = {
