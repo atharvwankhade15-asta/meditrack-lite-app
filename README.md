@@ -84,13 +84,10 @@ It displays:
    - JWT-based authentication using SimpleJWT.
    - Separate patient and caregiver workflows.
 
-8. **Duplicate Account Check on Sign Up & Combined "Can't Sign In?" Recovery (`/login`, `/forgot-credentials`, `/reset-password`)**
-   - Registration enforces case-insensitive uniqueness on both `username` and non-empty `email` via application checks **and** database-level functional unique indexes (`0002_case_insensitive_user_uniqueness.py`), handling concurrent `IntegrityError` races safely.
-   - Duplicate sign-ups return HTTP `400` with `{ "code": "account_exists", "field": "username" | "email", "detail": "..." }`, and the UI shows a theme-matched banner with direct **Sign In** and **Forgot username or password?** links (pre-filling `?email=`).
-   - Free, self-service account recovery powered by Django's built-in `default_token_generator` (no paid services required).
-   - `POST /api/auth/forgot-credentials/` sends a single email containing both a **username reminder** and a single-use, 1-hour password reset link (`${FRONTEND_URL}/reset-password?uid=<uid>&token=<token>`).
-   - `POST /api/auth/reset-password-confirm/` validates the token and Django password strength rules before updating the password and invalidating the token.
-   - Security protections: always returns the same generic HTTP `200` message even when email delivery fails, applies scoped DRF rate limiting (`5/hour` forgot-credentials, `10/hour` reset-password-confirm), sends `Cache-Control: no-store`, and uses `console.EmailBackend` automatically when no email provider is configured locally.
+8. **Registration & Duplicate-Account Prevention (`/login`)**
+   - Standard username/password registration, login, and logout backed by SimpleJWT and Django password hashing.
+   - Case-insensitive duplicate `username` and non-empty `email` detection during registration via application validation, race-safe `IntegrityError` handling, and database-level functional unique indexes (`health.0002_case_insensitive_user_uniqueness`).
+   - Duplicate sign-ups return HTTP `400` with `{ "code": "account_exists", "field": "username" | "email", "detail": "..." }`, and the Sign Up screen displays a clear warning banner with a direct **Sign In** action.
 
 ---
 
@@ -274,23 +271,8 @@ Configure the following environment variables in Render:
 | `DATABASE_URL` | Render PostgreSQL connection string |
 | `CORS_ALLOWED_ORIGINS` | Allowed frontend origin |
 | `PUBLIC_APP_URL` | Public frontend URL |
-| `FRONTEND_URL` | Base URL for password reset links (`https://meditrack-lite-app-1.onrender.com` in prod, `http://localhost:5173` locally) |
-| `RESEND_API_KEY` | Optional HTTPS API key (port 443) for production recovery emails on Render Free Tier |
-| `EMAIL_HOST` | SMTP host for non-blocked environments (default: `smtp.gmail.com`) |
-| `EMAIL_PORT` | SMTP port (default: `587`) |
-| `EMAIL_USE_TLS` | Enable TLS (`True`) |
-| `EMAIL_HOST_USER` | Optional SMTP username (e.g., Gmail address) |
-| `EMAIL_HOST_PASSWORD` | Optional Gmail App Password (16-char app password, never your main password) |
-| `DEFAULT_FROM_EMAIL` | Optional sender email address (defaults to `EMAIL_HOST_USER`) |
 | `GEMINI_API_KEY` | Optional Gemini integration |
 | `OPENAI_API_KEY` | Optional OpenAI integration |
-
-**Free Email Recovery & Render Free-Tier SMTP Limitation:**
-- **Important:** Render Free Web Services block outbound SMTP ports `25`, `465`, and `587`, so Gmail SMTP will **not** connect on Render's free tier.
-- **Production (HTTPS API over port 443):** Configure `RESEND_API_KEY` and a verified `DEFAULT_FROM_EMAIL` in Render. The backend uses Resend's REST API over HTTPS (`443`) using Python's stdlib `urllib` (no extra paid SDK required). If `RESEND_API_KEY` is not yet configured in Render, real production email delivery is not yet enabled (API responses remain safely generic HTTP `200`).
-- **Local development:** Leave `RESEND_API_KEY` and SMTP credentials empty — Django automatically uses `console.EmailBackend` and prints the username reminder + reset link straight to the terminal.
-- **Non-Render / Paid SMTP hosts:** `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, and `EMAIL_HOST_PASSWORD` (e.g., Gmail App Password) work automatically where outbound SMTP is allowed. Never commit secrets to Git.
-- **Note on throttling:** Rate limiting uses Django's built-in `LocMemCache` (zero Redis required), which is per worker process.
 
 For the current deployment, the frontend origin is:
 
@@ -334,7 +316,7 @@ Configure a rewrite rule for React Router routes:
 |---|---|---|
 | `/*` | `/index.html` | Rewrite |
 
-This allows frontend routes such as `/dashboard`, `/schedule`, `/forgot-credentials`, `/reset-password`, and `/passport/...` to work when opened directly.
+This allows frontend routes such as `/dashboard`, `/schedule`, and `/passport/...` to work when opened directly.
 
 ### 4. Auto-Deploy on Push to `main`
 

@@ -1,12 +1,11 @@
 """Automated API and service tests for MediTrack Lite."""
 
 from datetime import timedelta
-import re
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core import mail
-from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.db import IntegrityError, transaction
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -192,144 +191,44 @@ class MediTrackLiteApiTests(TestCase):
         self.assertIn("lab_report", types)
 
 
-@override_settings(
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-    FRONTEND_URL="https://meditrack-lite-app-1.onrender.com",
-)
-class AccountRecoveryTests(TestCase):
+class RegistrationAndUniquenessTests(TestCase):
     def setUp(self):
-        cache.clear()
         self.client = APIClient()
-        self.user = User.objects.create_user(
-            "recover_me",
-            email="recover@example.com",
-            password="OldStrongPassword1!",
+        self.existing = User.objects.create_user(
+            "existing_user",
+            email="existing@example.com",
+            password="ExistingPassword1!",
         )
 
-    def tearDown(self):
-        cache.clear()
-
-    def test_forgot_credentials_valid_email_sends_username_and_reset_link(self):
-        resp = self.client.post(
-            reverse("auth-forgot-credentials"),
-            {"email": "RECOVER@example.com"},
+    def test_register_and_login_success(self):
+        reg = self.client.post(
+            reverse("auth-register"),
+            {
+                "username": "new_patient",
+                "email": "New.Patient@Example.com",
+                "password": "StrongPassword1!",
+                "full_name": "New Patient",
+                "role": "patient",
+            },
             format="json",
         )
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            resp.data["detail"],
-            "If an account exists for that email, we've sent recovery instructions.",
-        )
-        self.assertEqual(resp["Cache-Control"], "no-store")
-        self.assertEqual(len(mail.outbox), 1)
-        body = mail.outbox[0].body
-        self.assertIn("recover_me", body)
-        self.assertIn("https://meditrack-lite-app-1.onrender.com/reset-password?uid=", body)
-        self.assertIn("&token=", body)
+        self.assertEqual(reg.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(reg.data["user"]["email"], "new.patient@example.com")
 
-    def test_forgot_credentials_unknown_email_does_not_enumerate(self):
-        resp = self.client.post(
-            reverse("auth-forgot-credentials"),
-            {"email": "nobody@example.com"},
-            format="json",
-        )
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            resp.data["detail"],
-            "If an account exists for that email, we've sent recovery instructions.",
-        )
-        self.assertEqual(len(mail.outbox), 0)
-
-    def test_reset_password_confirm_valid_and_single_use(self):
-        self.client.post(
-            reverse("auth-forgot-credentials"),
-            {"email": "recover@example.com"},
-            format="json",
-        )
-        body = mail.outbox[0].body
-        match = re.search(r"uid=([^&\s]+)&token=([^\s]+)", body)
-        self.assertIsNotNone(match)
-        uid, token = match.group(1), match.group(2)
-
-        # Reject weak password
-        weak = self.client.post(
-            reverse("auth-reset-password-confirm"),
-            {"uid": uid, "token": token, "new_password": "123"},
-            format="json",
-        )
-        self.assertEqual(weak.status_code, status.HTTP_400_BAD_REQUEST)
-
-        # Valid reset succeeds
-        ok = self.client.post(
-            reverse("auth-reset-password-confirm"),
-            {"uid": uid, "token": token, "new_password": "NewStrongPassword9!"},
-            format="json",
-        )
-        self.assertEqual(ok.status_code, status.HTTP_200_OK)
-
-        # Can now login with new password
-        login_ok = self.client.post(
+        login = self.client.post(
             reverse("auth-login"),
-            {"username": "recover_me", "password": "NewStrongPassword9!"},
+            {"username": "new_patient", "password": "StrongPassword1!"},
             format="json",
         )
-        self.assertEqual(login_ok.status_code, status.HTTP_200_OK)
-
-        # Token is single-use: replaying it returns 400
-        replay = self.client.post(
-            reverse("auth-reset-password-confirm"),
-            {"uid": uid, "token": token, "new_password": "AnotherPassword8!"},
-            format="json",
-        )
-        self.assertEqual(replay.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_reset_password_confirm_invalid_or_expired_token(self):
-        resp = self.client.post(
-            reverse("auth-reset-password-confirm"),
-            {"uid": "invalid", "token": "bad-token", "new_password": "NewStrongPassword9!"},
-            format="json",
-        )
-        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_forgot_credentials_rate_limit(self):
-        for _ in range(5):
-            r = self.client.post(
-                reverse("auth-forgot-credentials"),
-                {"email": "nobody@example.com"},
-                format="json",
-            )
-            self.assertEqual(r.status_code, status.HTTP_200_OK)
-        blocked = self.client.post(
-            reverse("auth-forgot-credentials"),
-            {"email": "nobody@example.com"},
-            format="json",
-        )
-        self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
-
-    def test_forgot_credentials_returns_generic_200_on_email_failure(self):
-        from unittest.mock import patch
-
-        with patch(
-            "health.views.send_recovery_email",
-            side_effect=RuntimeError("Simulated transport error"),
-        ):
-            resp = self.client.post(
-                reverse("auth-forgot-credentials"),
-                {"email": "recover@example.com"},
-                format="json",
-            )
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            resp.data["detail"],
-            "If an account exists for that email, we've sent recovery instructions.",
-        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertIn("access", login.data)
 
     def test_duplicate_username_and_email_on_signup_return_account_exists(self):
         # Case-insensitive duplicate username
         dup_user = self.client.post(
             reverse("auth-register"),
             {
-                "username": "RECOVER_ME",
+                "username": "EXISTING_USER",
                 "email": "new@example.com",
                 "password": "StrongPassword1!",
             },
@@ -344,7 +243,7 @@ class AccountRecoveryTests(TestCase):
             reverse("auth-register"),
             {
                 "username": "brand_new_user",
-                "email": "RECOVER@Example.com",
+                "email": "EXISTING@Example.com",
                 "password": "StrongPassword1!",
             },
             format="json",
@@ -354,20 +253,15 @@ class AccountRecoveryTests(TestCase):
         self.assertEqual(dup_email.data["field"], "email")
 
     def test_db_enforces_case_insensitive_uniqueness(self):
-        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user("EXISTING_USER", email="u1@example.com", password="x")
 
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
-                User.objects.create_user("RECOVER_ME", email="u1@example.com", password="x")
-
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                User.objects.create_user("unique_user_2", email="RECOVER@EXAMPLE.COM", password="x")
+                User.objects.create_user("unique_user_2", email="EXISTING@EXAMPLE.COM", password="x")
 
     def test_register_integrity_error_maps_to_account_exists(self):
-        from unittest.mock import patch
-        from django.db import IntegrityError
-
         with patch(
             "health.serializers.RegisterSerializer.save",
             side_effect=IntegrityError("UNIQUE constraint failed: auth_user.email"),
@@ -384,3 +278,17 @@ class AccountRecoveryTests(TestCase):
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(resp.data["code"], "account_exists")
         self.assertEqual(resp.data["field"], "email")
+
+    def test_removed_recovery_endpoints_return_404(self):
+        r1 = self.client.post(
+            "/api/auth/forgot-credentials/",
+            {"email": "existing@example.com"},
+            format="json",
+        )
+        r2 = self.client.post(
+            "/api/auth/reset-password-confirm/",
+            {"uid": "abc", "token": "xyz", "new_password": "StrongPassword1!"},
+            format="json",
+        )
+        self.assertEqual(r1.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(r2.status_code, status.HTTP_404_NOT_FOUND)

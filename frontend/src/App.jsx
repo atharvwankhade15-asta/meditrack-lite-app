@@ -5,11 +5,9 @@ import { useAuth } from "./context/AuthContext.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import CaregiverPage from "./pages/CaregiverPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
-import ForgotCredentialsPage from "./pages/ForgotCredentialsPage.jsx";
 import LabAnalyzerPage from "./pages/LabAnalyzerPage.jsx";
 import PassportPage from "./pages/PassportPage.jsx";
 import PublicPassportPage from "./pages/PublicPassportPage.jsx";
-import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import SchedulePage from "./pages/SchedulePage.jsx";
 import TimelinePage from "./pages/TimelinePage.jsx";
 
@@ -35,10 +33,8 @@ export default function App() {
       {/* Public QR Health Passport route (works unauthenticated) */}
       <Route path="/passport/:token" element={<PublicPassportPage />} />
 
-      {/* Auth & Recovery */}
+      {/* Auth */}
       <Route path="/login" element={<AuthPage />} />
-      <Route path="/forgot-credentials" element={<ForgotCredentialsPage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Protected app routes */}
       <Route

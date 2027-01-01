@@ -21,22 +21,6 @@ services:
         value: "https://meditrack-lite-app-1.onrender.com"
       - key: PUBLIC_APP_URL
         value: "https://meditrack-lite-app-1.onrender.com"
-      - key: FRONTEND_URL
-        value: "https://meditrack-lite-app-1.onrender.com"
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_HOST
-        value: "smtp.gmail.com"
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USE_TLS
-        value: "True"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
-        sync: false
-      - key: DEFAULT_FROM_EMAIL
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY
