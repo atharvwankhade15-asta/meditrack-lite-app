@@ -85,3 +85,24 @@ export async function apiRequest(path, options = {}, { auth = true } = {}) {
   }
   return data;
 }
+
+export async function downloadHealthSummaryPdf(patientId = null) {
+  const token = getAccessToken();
+  const query = patientId ? `?patient_id=${encodeURIComponent(patientId)}` : "";
+  const resp = await fetch(`${API_URL}/reports/health-summary.pdf/${query}`, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!resp.ok) {
+    throw new Error(`Could not generate PDF (${resp.status}).`);
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meditrack-health-summary-${new Date().toISOString().slice(0, 10)}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

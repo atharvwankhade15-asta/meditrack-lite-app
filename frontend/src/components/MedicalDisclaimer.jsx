@@ -20,14 +20,14 @@ export default function MedicalDisclaimer({ language = "en", text, compact = fal
   return (
     <div
       role="note"
-      className={`flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 text-amber-950 ${
+      className={`flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100 ${
         compact ? "p-3 text-xs" : "p-4 text-sm"
       }`}
     >
-      <ShieldAlert className={`mt-0.5 shrink-0 text-amber-600 ${compact ? "h-4 w-4" : "h-5 w-5"}`} />
+      <ShieldAlert className={`mt-0.5 shrink-0 text-amber-600 dark:text-amber-400 ${compact ? "h-4 w-4" : "h-5 w-5"}`} />
       <div>
         <span className="font-semibold">{title}: </span>
-        <span className="leading-relaxed text-amber-900">{message}</span>
+        <span className="leading-relaxed text-amber-900 dark:text-amber-200/90">{message}</span>
       </div>
     </div>
   );

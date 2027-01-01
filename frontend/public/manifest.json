@@ -1,0 +1,9 @@
+{
+  "name": "MediTrack Lite — Health & Med Companion",
+  "short_name": "MediTrack Lite",
+  "description": "AI-powered personal medication schedule, adherence analytics, multilingual lab explainer, caregiver mode, and revocable QR Health Passport.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d9488"
+}
