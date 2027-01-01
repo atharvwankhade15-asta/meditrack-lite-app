@@ -86,6 +86,9 @@ class Command(BaseCommand):
                 end_date=today + timedelta(days=45),
                 notes="Take with a full glass of water after meals.",
                 is_active=True,
+                quantity_available=10,
+                doses_per_intake=1.0,
+                low_stock_threshold_days=7,
             )
             atorvastatin = Medication.objects.create(
                 patient=patient,
@@ -97,6 +100,9 @@ class Command(BaseCommand):
                 end_date=today + timedelta(days=60),
                 notes="Evening cholesterol support.",
                 is_active=True,
+                quantity_available=28,
+                doses_per_intake=1.0,
+                low_stock_threshold_days=7,
             )
             vitamin_d = Medication.objects.create(
                 patient=patient,
@@ -108,6 +114,9 @@ class Command(BaseCommand):
                 end_date=today + timedelta(days=30),
                 notes="Best absorbed with lunch.",
                 is_active=True,
+                quantity_available=3,
+                doses_per_intake=1.0,
+                low_stock_threshold_days=7,
             )
             pantoprazole = Medication.objects.create(
                 patient=patient,
@@ -119,6 +128,9 @@ class Command(BaseCommand):
                 end_date=today + timedelta(days=14),
                 notes="Take 30 minutes before breakfast.",
                 is_active=True,
+                quantity_available=14,
+                doses_per_intake=1.0,
+                low_stock_threshold_days=7,
             )
 
             # Seed past 4 days of adherence logs + partial today logs

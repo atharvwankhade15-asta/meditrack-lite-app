@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -20,6 +21,7 @@ from .models import (
     DoseLog,
     LabReport,
     Medication,
+    Notification,
     UserProfile,
 )
 from .serializers import (
@@ -27,10 +29,18 @@ from .serializers import (
     DoseLogSerializer,
     LabReportSerializer,
     MedicationSerializer,
+    NotificationSerializer,
     RegisterSerializer,
     UserProfileSerializer,
 )
-from .services.adherence import get_daily_schedule_and_adherence
+from .services.adherence import (
+    get_adherence_analytics,
+    get_daily_schedule_and_adherence,
+)
+from .services.insights import (
+    answer_health_question,
+    build_health_insights,
+)
 from .services.lab_analyzer import (
     DISCLAIMERS,
     SAMPLE_LAB_TEXT,
@@ -39,6 +49,13 @@ from .services.lab_analyzer import (
     get_disclaimer,
     synthesize_level2_summary,
 )
+from .services.notifications import (
+    check_and_notify_refill,
+    notify_caregivers_flagged_lab,
+    notify_caregivers_missed_dose,
+    sync_notifications_for_user,
+)
+from .services.pdf_summary import generate_health_summary_pdf
 
 User = get_user_model()
 
@@ -244,13 +261,21 @@ class MedicationViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         _ensure_patient(self.request.user)
-        serializer.save(patient=self.request.user)
+        extra = {}
+        if serializer.validated_data.get("quantity_available") is not None:
+            extra["quantity_updated_at"] = timezone.now()
+        med = serializer.save(patient=self.request.user, **extra)
+        check_and_notify_refill(med)
 
     def perform_update(self, serializer):
         _ensure_patient(self.request.user)
         if serializer.instance.patient != self.request.user:
             raise PermissionDenied("You cannot edit another user's medication.")
-        serializer.save()
+        extra = {}
+        if "quantity_available" in serializer.validated_data:
+            extra["quantity_updated_at"] = timezone.now()
+        med = serializer.save(**extra)
+        check_and_notify_refill(med)
 
     def perform_destroy(self, instance):
         _ensure_patient(self.request.user)
@@ -301,6 +326,8 @@ class LogDoseView(APIView):
                 "note": note,
             },
         )
+        if dose_status == DoseLog.STATUS_MISSED:
+            notify_caregivers_missed_dose(request.user, medication, dose_date, timing)
         daily = get_daily_schedule_and_adherence(request.user, dose_date)
         return Response(
             {
@@ -515,6 +542,8 @@ class AnalyzeLabReportView(APIView):
         )
 
         report = LabReport.objects.prefetch_related("results").get(id=report.id)
+        flagged = [r for r in report.results.all() if r.status != BiomarkerResult.STATUS_NORMAL]
+        notify_caregivers_flagged_lab(request.user, report, flagged)
         return Response(
             {
                 "report": LabReportSerializer(report).data,
@@ -868,3 +897,266 @@ class CaregiverDashboardView(APIView):
                 "disclaimer": get_disclaimer(profile.preferred_language),
             }
         )
+
+
+def _resolve_target_patient(request, patient_id_param: str | None = None):
+    """Return authorized patient user for current user (self or active caregiver link)."""
+    profile = _get_or_create_profile(request.user)
+    if profile.role == UserProfile.ROLE_PATIENT:
+        return request.user, profile
+
+    links = CaregiverLink.objects.filter(
+        caregiver=request.user, status=CaregiverLink.STATUS_ACTIVE
+    ).select_related("patient__profile")
+    if patient_id_param:
+        links = links.filter(patient_id=patient_id_param)
+    link = links.first()
+    if not link:
+        return None, profile
+    return link.patient, profile
+
+
+class MedicationSupplyView(APIView):
+    """Quick quantity / refill-threshold updater for a patient's medication."""
+
+    def patch(self, request, pk):
+        _ensure_patient(request.user)
+        med = get_object_or_404(Medication, id=pk, patient=request.user)
+
+        qty = request.data.get("quantity_available")
+        if qty is not None and qty != "":
+            try:
+                qty_val = float(qty)
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Quantity must be a valid number."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if qty_val < 0 or qty_val > 100000:
+                return Response(
+                    {"detail": "Quantity must be between 0 and 100,000."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            med.quantity_available = qty_val
+            med.quantity_updated_at = timezone.now()
+        elif qty is None or qty == "":
+            med.quantity_available = None
+            med.quantity_updated_at = None
+
+        if "doses_per_intake" in request.data:
+            try:
+                dpi = float(request.data["doses_per_intake"])
+                if dpi <= 0 or dpi > 100:
+                    raise ValueError
+                med.doses_per_intake = dpi
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Doses per intake must be between 0.1 and 100."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        if "low_stock_threshold_days" in request.data:
+            try:
+                thresh = int(request.data["low_stock_threshold_days"])
+                if thresh < 1 or thresh > 90:
+                    raise ValueError
+                med.low_stock_threshold_days = thresh
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Low stock threshold must be between 1 and 90 days."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        med.save()
+        check_and_notify_refill(med)
+        return Response(MedicationSerializer(med).data)
+
+
+class AdherenceAnalyticsView(APIView):
+    """Real database-backed weekly/monthly adherence analytics."""
+
+    def get(self, request):
+        target_patient, _ = _resolve_target_patient(
+            request, request.query_params.get("patient_id")
+        )
+        if not target_patient:
+            return Response(
+                {
+                    "range_days": 30,
+                    "summary": {
+                        "adherence_rate": 0,
+                        "weekly_adherence_rate": 0,
+                        "weekly_taken": 0,
+                        "weekly_missed": 0,
+                        "total_scheduled": 0,
+                        "taken_count": 0,
+                        "missed_count": 0,
+                        "pending_count": 0,
+                    },
+                    "daily_series": [],
+                    "per_medication": [],
+                    "medications_filter": [],
+                    "history": [],
+                }
+            )
+
+        range_param = (request.query_params.get("range") or "30d").lower()
+        days = 7 if range_param == "7d" else 30 if range_param == "30d" else 14
+
+        med_id_raw = request.query_params.get("medication_id")
+        med_id = None
+        if med_id_raw:
+            try:
+                med_id = int(med_id_raw)
+            except ValueError:
+                return Response(
+                    {"detail": "medication_id must be an integer."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        data = get_adherence_analytics(target_patient, days=days, medication_id=med_id)
+        return Response(data)
+
+
+class InsightsSummaryView(APIView):
+    """AI Health Insights Assistant summary grounded in the user's real records."""
+
+    def get(self, request):
+        profile = _ensure_patient(request.user)
+        lang = (
+            request.query_params.get("lang") or profile.preferred_language or "en"
+        ).strip().lower()
+        if lang not in ("en", "hi", "mr"):
+            lang = "en"
+        return Response(build_health_insights(request.user, language=lang))
+
+
+class InsightsAskView(APIView):
+    """Contextual Q&A backed by the patient's own records (optional LLM + local fallback)."""
+
+    def post(self, request):
+        profile = _ensure_patient(request.user)
+        question = (request.data.get("question") or "").strip()
+        if not question:
+            return Response(
+                {"detail": "Please enter a question."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(question) > 500:
+            return Response(
+                {"detail": "Please keep your question under 500 characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        lang = (
+            request.data.get("language") or profile.preferred_language or "en"
+        ).strip().lower()
+        if lang not in ("en", "hi", "mr"):
+            lang = "en"
+        return Response(answer_health_question(request.user, question, language=lang))
+
+
+class HealthSummaryPdfView(APIView):
+    """Authenticated downloadable PDF Health Summary (patient or active caregiver)."""
+
+    def get(self, request):
+        target_patient, viewer_profile = _resolve_target_patient(
+            request, request.query_params.get("patient_id")
+        )
+        if not target_patient:
+            return Response(
+                {"detail": "No authorized patient record found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        include_caregivers = viewer_profile.role == UserProfile.ROLE_PATIENT
+        pdf_bytes = generate_health_summary_pdf(
+            target_patient, include_caregivers=include_caregivers
+        )
+        filename = f"meditrack-health-summary-{timezone.localdate().isoformat()}.pdf"
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+        resp["Cache-Control"] = "no-store"
+        resp["X-Robots-Tag"] = "noindex, nofollow"
+        return resp
+
+
+class NotificationListView(APIView):
+    """Centralized Notification Center with pagination, filtering, and unread count."""
+
+    def get(self, request):
+        _get_or_create_profile(request.user)
+        sync_notifications_for_user(request.user)
+
+        qs = Notification.objects.filter(recipient=request.user).select_related(
+            "related_patient__profile"
+        )
+        unread_count = qs.filter(is_read=False).count()
+
+        category = (request.query_params.get("category") or "").strip()
+        if category and category != "all":
+            qs = qs.filter(category=category)
+
+        if request.query_params.get("unread_only") == "true":
+            qs = qs.filter(is_read=False)
+
+        try:
+            limit = max(1, min(int(request.query_params.get("limit", 30)), 100))
+            offset = max(0, int(request.query_params.get("offset", 0)))
+        except ValueError:
+            limit, offset = 30, 0
+
+        total = qs.count()
+        items = qs[offset : offset + limit]
+        return Response(
+            {
+                "unread_count": unread_count,
+                "total": total,
+                "limit": limit,
+                "offset": offset,
+                "results": NotificationSerializer(items, many=True).data,
+            }
+        )
+
+
+class NotificationReadView(APIView):
+    def post(self, request, pk):
+        notif = get_object_or_404(Notification, id=pk, recipient=request.user)
+        if not notif.is_read:
+            notif.is_read = True
+            notif.save(update_fields=["is_read"])
+        unread_count = Notification.objects.filter(
+            recipient=request.user, is_read=False
+        ).count()
+        return Response(
+            {
+                "notification": NotificationSerializer(notif).data,
+                "unread_count": unread_count,
+            }
+        )
+
+
+class NotificationReadAllView(APIView):
+    def post(self, request):
+        Notification.objects.filter(recipient=request.user, is_read=False).update(
+            is_read=True
+        )
+        return Response({"unread_count": 0})
+
+
+class NotificationDeleteView(APIView):
+    def delete(self, request, pk):
+        notif = get_object_or_404(Notification, id=pk, recipient=request.user)
+        notif.delete()
+        unread_count = Notification.objects.filter(
+            recipient=request.user, is_read=False
+        ).count()
+        return Response({"unread_count": unread_count})
+
+
+class NotificationClearView(APIView):
+    def delete(self, request):
+        Notification.objects.filter(recipient=request.user, is_read=True).delete()
+        unread_count = Notification.objects.filter(
+            recipient=request.user, is_read=False
+        ).count()
+        return Response({"unread_count": unread_count})

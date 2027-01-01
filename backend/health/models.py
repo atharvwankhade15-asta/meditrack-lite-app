@@ -146,6 +146,13 @@ class Medication(models.Model):
     end_date = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+
+    # Medicine supply & refill tracking (optional, nullable for backward compatibility)
+    quantity_available = models.FloatField(null=True, blank=True)
+    doses_per_intake = models.FloatField(default=1.0)
+    low_stock_threshold_days = models.PositiveIntegerField(default=7)
+    quantity_updated_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -172,6 +179,59 @@ class Medication(models.Model):
             [t for t in (self.timings or []) if t in TIMING_ORDER],
             key=lambda t: TIMING_ORDER[t],
         )
+
+    def get_refill_estimate(self) -> dict:
+        """Transparent refill prediction from recorded supply & schedule (no dosing advice)."""
+        from datetime import timedelta
+
+        timings_count = len(self.sorted_timings())
+        per_intake = self.doses_per_intake if self.doses_per_intake and self.doses_per_intake > 0 else 1.0
+        daily_usage = round(timings_count * per_intake, 2)
+
+        if self.quantity_available is None:
+            return {
+                "tracked": False,
+                "quantity_available": None,
+                "doses_per_intake": per_intake,
+                "daily_usage": daily_usage,
+                "days_remaining": None,
+                "estimated_refill_date": None,
+                "low_stock_threshold_days": self.low_stock_threshold_days,
+                "stock_status": "untracked",
+                "quantity_updated_at": None,
+            }
+
+        remaining = max(0.0, float(self.quantity_available))
+        if daily_usage <= 0 or not self.is_active:
+            days_remaining = None
+            refill_date = None
+            stock_status = "ok" if remaining > 0 else "empty"
+        else:
+            days_remaining = round(remaining / daily_usage, 1)
+            whole_days = int(remaining // daily_usage)
+            refill_date = (timezone.localdate() + timedelta(days=whole_days)).isoformat()
+            if remaining <= 0:
+                stock_status = "empty"
+            elif days_remaining <= 3:
+                stock_status = "critical"
+            elif days_remaining <= self.low_stock_threshold_days:
+                stock_status = "low"
+            else:
+                stock_status = "ok"
+
+        return {
+            "tracked": True,
+            "quantity_available": round(remaining, 2),
+            "doses_per_intake": per_intake,
+            "daily_usage": daily_usage,
+            "days_remaining": days_remaining,
+            "estimated_refill_date": refill_date,
+            "low_stock_threshold_days": self.low_stock_threshold_days,
+            "stock_status": stock_status,
+            "quantity_updated_at": (
+                self.quantity_updated_at.isoformat() if self.quantity_updated_at else None
+            ),
+        }
 
     def __str__(self) -> str:
         return f"{self.name} ({self.dosage})"
@@ -282,3 +342,66 @@ class BiomarkerResult(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}: {self.value} {self.unit} ({self.status})"
+
+
+class Notification(models.Model):
+    """Centralized, deduplicated in-app notification for patients & caregivers."""
+
+    CAT_REMINDER = "reminder"
+    CAT_MISSED_DOSE = "missed_dose"
+    CAT_CAREGIVER = "caregiver_alert"
+    CAT_REFILL = "refill"
+    CAT_HEALTH = "health_update"
+    CATEGORY_CHOICES = [
+        (CAT_REMINDER, "Medication Reminder"),
+        (CAT_MISSED_DOSE, "Missed Dose"),
+        (CAT_CAREGIVER, "Caregiver Alert"),
+        (CAT_REFILL, "Refill Reminder"),
+        (CAT_HEALTH, "Health Update"),
+    ]
+
+    SEVERITY_INFO = "info"
+    SEVERITY_WARNING = "warning"
+    SEVERITY_CRITICAL = "critical"
+    SEVERITY_CHOICES = [
+        (SEVERITY_INFO, "Info"),
+        (SEVERITY_WARNING, "Warning"),
+        (SEVERITY_CRITICAL, "Critical"),
+    ]
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    related_patient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="related_notifications",
+    )
+    category = models.CharField(
+        max_length=24, choices=CATEGORY_CHOICES, default=CAT_HEALTH
+    )
+    severity = models.CharField(
+        max_length=16, choices=SEVERITY_CHOICES, default=SEVERITY_INFO
+    )
+    title = models.CharField(max_length=160)
+    message = models.TextField()
+    dedupe_key = models.CharField(max_length=160, null=True, blank=True)
+    is_read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recipient", "dedupe_key"],
+                condition=models.Q(dedupe_key__isnull=False),
+                name="unique_notification_recipient_dedupe_key",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"[{self.category}] {self.recipient.username}: {self.title}"

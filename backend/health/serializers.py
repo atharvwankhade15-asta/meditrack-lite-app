@@ -13,6 +13,7 @@ from .models import (
     DoseLog,
     LabReport,
     Medication,
+    Notification,
     TIMING_CHOICES,
     UserProfile,
 )
@@ -77,6 +78,15 @@ class MedicationSerializer(serializers.ModelSerializer):
     duration_days = serializers.IntegerField(
         required=False, allow_null=True, min_value=1, max_value=3650
     )
+    quantity_available = serializers.FloatField(
+        required=False, allow_null=True, min_value=0, max_value=100000
+    )
+    doses_per_intake = serializers.FloatField(
+        required=False, min_value=0.1, max_value=100
+    )
+    low_stock_threshold_days = serializers.IntegerField(
+        required=False, min_value=1, max_value=90
+    )
     meal_label = serializers.CharField(
         source="get_meal_relation_display", read_only=True
     )
@@ -95,10 +105,14 @@ class MedicationSerializer(serializers.ModelSerializer):
             "duration_days",
             "notes",
             "is_active",
+            "quantity_available",
+            "doses_per_intake",
+            "low_stock_threshold_days",
+            "quantity_updated_at",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "meal_label", "created_at", "updated_at"]
+        read_only_fields = ["id", "meal_label", "quantity_updated_at", "created_at", "updated_at"]
 
     def validate_timings(self, value):
         if not isinstance(value, list) or not value:
@@ -139,6 +153,7 @@ class MedicationSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["duration_days"] = instance.duration_days
         data["timings"] = instance.sorted_timings()
+        data["refill"] = instance.get_refill_estimate()
         return data
 
 
@@ -231,3 +246,31 @@ class CaregiverLinkSerializer(serializers.ModelSerializer):
     def get_patient_name(self, obj):
         profile = getattr(obj.patient, "profile", None)
         return profile.full_name if profile and profile.full_name else obj.patient.username
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    related_patient_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Notification
+        fields = [
+            "id",
+            "category",
+            "severity",
+            "title",
+            "message",
+            "is_read",
+            "related_patient_name",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_related_patient_name(self, obj):
+        if not obj.related_patient:
+            return None
+        profile = getattr(obj.related_patient, "profile", None)
+        return (
+            profile.full_name
+            if profile and profile.full_name
+            else obj.related_patient.username
+        )

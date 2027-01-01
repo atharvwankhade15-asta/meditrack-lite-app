@@ -292,3 +292,211 @@ class RegistrationAndUniquenessTests(TestCase):
         )
         self.assertEqual(r1.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(r2.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class AIUpgradeFeatureTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.patient = User.objects.create_user(
+            "upgrade_patient", email="up@example.com", password="Password123!"
+        )
+        UserProfile.objects.create(
+            user=self.patient,
+            role=UserProfile.ROLE_PATIENT,
+            full_name="Upgrade Patient",
+            blood_group="O+",
+        ).ensure_share_token()
+
+        self.other_patient = User.objects.create_user(
+            "other_patient", email="other@example.com", password="Password123!"
+        )
+        UserProfile.objects.create(
+            user=self.other_patient,
+            role=UserProfile.ROLE_PATIENT,
+            full_name="Other Patient",
+        ).ensure_share_token()
+
+        self.caregiver = User.objects.create_user(
+            "upgrade_cg", email="cg@example.com", password="Password123!"
+        )
+        UserProfile.objects.create(
+            user=self.caregiver,
+            role=UserProfile.ROLE_CAREGIVER,
+            full_name="Upgrade Caregiver",
+        )
+        CaregiverLink.objects.create(
+            patient=self.patient,
+            caregiver=self.caregiver,
+            relationship="Sister",
+            status=CaregiverLink.STATUS_ACTIVE,
+        )
+
+    def _auth_as(self, username):
+        resp = self.client.post(
+            reverse("auth-login"),
+            {"username": username, "password": "Password123!"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {resp.data['access']}")
+
+    def test_refill_prediction_and_supply_update(self):
+        self._auth_as("upgrade_patient")
+        today = timezone.localdate().isoformat()
+        create = self.client.post(
+            "/api/medications/",
+            {
+                "name": "Metformin",
+                "dosage": "500mg",
+                "timings": ["Morning", "Night"],
+                "meal_relation": "after_food",
+                "start_date": today,
+                "quantity_available": 6,
+                "doses_per_intake": 1,
+                "low_stock_threshold_days": 7,
+            },
+            format="json",
+        )
+        self.assertEqual(create.status_code, status.HTTP_201_CREATED)
+        med_id = create.data["id"]
+        self.assertEqual(create.data["refill"]["daily_usage"], 2.0)
+        self.assertEqual(create.data["refill"]["days_remaining"], 3.0)
+        self.assertEqual(create.data["refill"]["stock_status"], "critical")
+
+        # Update supply to healthy level
+        upd = self.client.patch(
+            reverse("medication-supply", args=[med_id]),
+            {"quantity_available": 40},
+            format="json",
+        )
+        self.assertEqual(upd.status_code, status.HTTP_200_OK)
+        self.assertEqual(upd.data["refill"]["days_remaining"], 20.0)
+        self.assertEqual(upd.data["refill"]["stock_status"], "ok")
+
+    def test_adherence_analytics_uses_real_data_and_filters(self):
+        today = timezone.localdate()
+        med = Medication.objects.create(
+            patient=self.patient,
+            name="Atorvastatin",
+            dosage="10mg",
+            timings=["Night"],
+            meal_relation="after_food",
+            start_date=today - timedelta(days=3),
+        )
+        self._auth_as("upgrade_patient")
+        self.client.post(
+            reverse("doses-log"),
+            {
+                "medication_id": med.id,
+                "timing": "Night",
+                "status": "taken",
+                "date": today.isoformat(),
+            },
+            format="json",
+        )
+        resp = self.client.get(f"{reverse('analytics-adherence')}?range=7d&medication_id={med.id}")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["summary"]["taken_count"], 1)
+        self.assertEqual(resp.data["summary"]["total_scheduled"], 4)
+        self.assertEqual(resp.data["summary"]["adherence_rate"], 25)
+        self.assertEqual(len(resp.data["daily_series"]), 7)
+
+    def test_smart_caregiver_alerts_deduplication_and_notifications(self):
+        from health.models import Notification
+
+        today = timezone.localdate()
+        med = Medication.objects.create(
+            patient=self.patient,
+            name="Vitamin D3",
+            dosage="2000 IU",
+            timings=["Afternoon"],
+            meal_relation="after_food",
+            start_date=today,
+        )
+        self._auth_as("upgrade_patient")
+        # Log missed TWICE -> must not duplicate alerts
+        for _ in range(2):
+            self.client.post(
+                reverse("doses-log"),
+                {
+                    "medication_id": med.id,
+                    "timing": "Afternoon",
+                    "status": "missed",
+                    "date": today.isoformat(),
+                },
+                format="json",
+            )
+        cg_alerts = Notification.objects.filter(
+            recipient=self.caregiver, category=Notification.CAT_CAREGIVER
+        )
+        self.assertEqual(cg_alerts.count(), 1)
+
+        # Caregiver marks alert read and clears read notifications
+        self._auth_as("upgrade_cg")
+        list_resp = self.client.get(reverse("notifications-list"))
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(list_resp.data["unread_count"], 1)
+        notif_id = list_resp.data["results"][0]["id"]
+
+        read_resp = self.client.post(reverse("notifications-read", args=[notif_id]))
+        self.assertEqual(read_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(read_resp.data["unread_count"], 0)
+
+        # Unrelated patient cannot read caregiver's notification
+        self._auth_as("other_patient")
+        forbidden = self.client.post(reverse("notifications-read", args=[notif_id]))
+        self.assertEqual(forbidden.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_ai_insights_fallback_and_isolation(self):
+        self._auth_as("upgrade_patient")
+        self.client.post(
+            reverse("lab-analyze"),
+            {"raw_text": SAMPLE_LAB_TEXT, "language": "en", "title": "Panel 1"},
+            format="json",
+        )
+        # Verify local fallback when no AI keys configured
+        with patch.dict("os.environ", {}, clear=False):
+            with self.settings(GEMINI_API_KEY="", OPENAI_API_KEY=""):
+                summary = self.client.get(f"{reverse('insights-summary')}?lang=en")
+                self.assertEqual(summary.status_code, status.HTTP_200_OK)
+                self.assertEqual(summary.data["mode"], "local_fallback")
+                self.assertGreaterEqual(summary.data["recorded_facts"]["reports_count"], 1)
+                self.assertTrue(len(summary.data["doctor_questions"]) >= 1)
+
+                ask = self.client.post(
+                    reverse("insights-ask"),
+                    {"question": "How is my Vitamin D?", "language": "en"},
+                    format="json",
+                )
+                self.assertEqual(ask.status_code, status.HTTP_200_OK)
+                self.assertEqual(ask.data["mode"], "local_fallback")
+                self.assertIn("Vitamin D", ask.data["answer"])
+
+        # Other patient must NOT see upgrade_patient's lab data
+        self._auth_as("other_patient")
+        other_summary = self.client.get(reverse("insights-summary"))
+        self.assertEqual(other_summary.status_code, status.HTTP_200_OK)
+        self.assertEqual(other_summary.data["recorded_facts"]["reports_count"], 0)
+
+    def test_health_summary_pdf_download_and_auth(self):
+        Medication.objects.create(
+            patient=self.patient,
+            name="Pantoprazole",
+            dosage="40mg",
+            timings=["Morning"],
+            meal_relation="before_food",
+            start_date=timezone.localdate(),
+            quantity_available=5,
+        )
+        self._auth_as("upgrade_patient")
+        pdf_resp = self.client.get(reverse("health-summary-pdf"))
+        self.assertEqual(pdf_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(pdf_resp["Content-Type"], "application/pdf")
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+        self.assertEqual(pdf_resp["Cache-Control"], "no-store")
+
+        # Authorized caregiver can download linked patient's PDF
+        self._auth_as("upgrade_cg")
+        cg_pdf = self.client.get(reverse("health-summary-pdf"))
+        self.assertEqual(cg_pdf.status_code, status.HTTP_200_OK)
+        self.assertTrue(cg_pdf.content.startswith(b"%PDF-"))
