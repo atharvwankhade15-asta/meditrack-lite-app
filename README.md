@@ -87,6 +87,16 @@ Patients and caregivers frequently face three everyday gaps:
 - **Family Caregiver Mode (`/caregiver`):** Patient-approved read-only dashboard displaying linked patients' daily adherence %, highlighted 7-day missed doses, and flagged biomarkers (`Low`/`High`/`Critical`).
 - **Personal Health Passport (`/passport` & `/passport/:token`):** Scannable SVG QR code pointing to a revocable read-only snapshot with active medications, allergies, blood group, emergency contact, flagged labs, and disclaimer.
 - **Standard Auth + Duplicate-Account Prevention (`/login`):** Username/password registration, login, and logout backed by SimpleJWT, with case-insensitive duplicate username/email protection enforced in both application code and PostgreSQL/SQLite.
+- **AI Health Insights Assistant (`/insights`):** Patient-scoped summaries, multi-report biomarker trend tracking, plain-language explanations, tailored doctor-visit questions, and contextual Q&A grounded strictly in real records. Uses optional `GEMINI_API_KEY` or `OPENAI_API_KEY` with an explicitly labeled **Local Rule-Based Insights** fallback when unconfigured.
+- **Smart Medicine Scanner (`Schedule` modal):** In-browser package photo OCR (`tesseract.js`) and native `BarcodeDetector` (where supported), with mandatory editable user verification before adding to the prescription schedule (never auto-prescribes).
+- **Medication Adherence Analytics (`/analytics`):** Real database-backed 7-, 14-, and 30-day adherence KPIs, Recharts responsive line & bar visualizations, per-medication breakdown, medication/date filters, and recorded dose history.
+- **Medicine Refill Prediction (`/schedule` & `/`):** Optional supply tracking (`quantity_available`, `doses_per_intake`, `low_stock_threshold_days`) computing remaining days, estimated refill date, stock status (`ok` / `low` / `critical` / `empty`), and low-stock watchlist alerts.
+- **Smart Caregiver Alert System (`/caregiver`):** Deduplicated in-app caregiver alerts for missed doses, flagged lab results, and low-stock supplies — strictly gated by active `CaregiverLink` consent.
+- **Notification Center (`/notifications` + header bell):** Centralized unread badge, quick dropdown, category filters (`reminder`, `missed_dose`, `caregiver_alert`, `refill`, `health_update`), mark-read, mark-all-read, and clear-read controls.
+- **Downloadable Health Summary (PDF):** Pure-Python `reportlab` export (`GET /api/reports/health-summary.pdf/`) with patient profile, medication schedule, refill summary, 7/30-day adherence table + embedded vector bar chart, lab summaries, recent activity, authorized caregivers, disclaimer, and `Page X of Y` numbering.
+- **Global Dark Mode & Light Mode:** Tailwind class-based theming across every page, card, modal, form, badge, chart, and navigation bar (persisted in `localStorage` + respects system preference).
+- **Global Multilingual Interface (`EN | हिं | मर`):** Site-wide English, Hindi, and Marathi UI translation context (`I18nContext`) synced with `UserProfile.preferred_language` without resetting page state.
+- **Mobile Responsiveness & Lightweight PWA Metadata:** Verified zero horizontal overflow from `390×844` mobile to desktop, plus `frontend/public/manifest.json` (`theme-color` and standalone metadata).
 
 ---
 
@@ -94,11 +104,11 @@ Patients and caregivers frequently face three everyday gaps:
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, Vite 6, Tailwind CSS 3, React Router 6, `lucide-react`, `qrcode.react` |
-| **Backend** | Python 3.13, Django 5.2, Django REST Framework, `django-cors-headers`, `python-dotenv` |
+| **Frontend** | React 18, Vite 6, Tailwind CSS 3 (`darkMode: "class"`), React Router 6, `lucide-react`, `qrcode.react`, `recharts`, `tesseract.js` |
+| **Backend** | Python 3.13, Django 5.2, Django REST Framework, `django-cors-headers`, `python-dotenv`, `reportlab` |
 | **Authentication** | `djangorestframework-simplejwt` (access + refresh tokens with rotation) |
 | **Database** | SQLite (local development) · PostgreSQL via `DATABASE_URL` + `dj-database-url` + `psycopg[binary]` (Render production) |
-| **Document Parsing** | `pypdf` (`.pdf` text extraction) + built-in UTF-8/latin-1 `.txt` decoding |
+| **Document Parsing & PDF** | `pypdf` (`.pdf` text extraction), `reportlab` (downloadable PDF Health Summary) + UTF-8/latin-1 `.txt` decoding |
 | **Optional Level 2 AI** | Python stdlib `urllib` calls to Google Gemini REST API (`GEMINI_API_KEY`) or OpenAI Chat Completions (`OPENAI_API_KEY`) |
 | **Hosting & Serving** | Render Static Site (frontend), Render Web Service with Gunicorn + WhiteNoise (backend), Render PostgreSQL |
 
@@ -251,6 +261,16 @@ backend/
 | `GET`, `POST` | `/api/caregiver/links/` | JWT / Patient create | List links or authorize a caregiver username (read-only) |
 | `DELETE` | `/api/caregiver/links/<id>/` | Patient | Revoke a caregiver link |
 | `GET` | `/api/caregiver/dashboard/` | JWT | Caregiver read-only view of linked patient adherence, missed doses, and flagged labs |
+| `PATCH` | `/api/medications/<id>/supply/` | Patient | Update available quantity, doses per intake, and low-stock threshold (triggers refill check) |
+| `GET` | `/api/analytics/adherence/?range=7d\|14d\|30d&medication_id=` | JWT | Real DB-backed adherence analytics, daily series, per-medication stats, and history |
+| `GET` | `/api/insights/summary/?lang=en\|hi\|mr` | Patient | AI Health Insights summary, recorded facts, trends, doctor questions (optional LLM + local fallback) |
+| `POST` | `/api/insights/ask/` | Patient | Contextual Q&A grounded strictly in the patient's own records |
+| `GET` | `/api/reports/health-summary.pdf/` | JWT | Downloadable ReportLab PDF Health Summary (patient or active caregiver) |
+| `GET` | `/api/notifications/` | JWT | Paginated Notification Center feed with `unread_count`, category & unread filters |
+| `POST` | `/api/notifications/<id>/read/` | JWT | Mark single notification read |
+| `POST` | `/api/notifications/read-all/` | JWT | Mark all notifications read |
+| `DELETE` | `/api/notifications/<id>/` | JWT | Delete single notification |
+| `DELETE` | `/api/notifications/clear/` | JWT | Clear read notifications |
 
 ---
 
@@ -451,12 +471,13 @@ cd frontend
 npm run build
 ```
 
-**Latest verified results (commit `517b4ad`):**
+**Latest verified results (`feature/meditrack-ai-upgrade`):**
 
 - `python manage.py check` — `System check identified no issues (0 silenced).`
-- `python manage.py showmigrations health` — `[X] 0001_initial`, `[X] 0002_case_insensitive_user_uniqueness`
-- `python manage.py test health` — **`10/10` tests passed** (medication CRUD & live adherence %, caregiver `403` read-only enforcement, Level 1 lab parsing + EN/HI/MR explanations, passport public access/regenerate/revoke `404`, unified timeline, fresh registration + login, duplicate username/email `account_exists`, DB `IntegrityError` uniqueness, race-condition `IntegrityError` mapping, and `404` checks confirming removed recovery endpoints).
-- `npm run build` — succeeded cleanly (`dist/assets/index-*.js`, ~`276 kB`).
+- `python manage.py showmigrations health` — `[X] 0001_initial`, `[X] 0002_case_insensitive_user_uniqueness`, `[X] 0003_ai_upgrade_models`
+- `python manage.py test health` — **`15/15` tests passed** (all 10 existing tests preserved + 5 new tests covering refill prediction & supply updates, real-data adherence analytics & filtering, smart caregiver alert deduplication & notification center isolation, AI Insights local fallback & patient isolation, and ReportLab PDF generation/auth).
+- `npm run build` — succeeded cleanly (`tesseract.js` lazy-loaded into its own chunk; zero errors).
+- **Live Browser QA (`1280×800` desktop + `390×844` mobile):** Zero console errors, zero failed network requests (`HTTP >= 400`), zero horizontal overflow across Dashboard, Analytics, AI Insights, Schedule/Scanner, Notifications, and Caregiver Mode in both Light & Dark themes and `EN | हिं | मर`.
 - *(Note: `frontend/package.json` does not currently include an automated frontend test script.)*
 
 ---
